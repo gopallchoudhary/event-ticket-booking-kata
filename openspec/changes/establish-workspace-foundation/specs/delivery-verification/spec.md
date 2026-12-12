@@ -1,0 +1,84 @@
+# Spec Delta
+
+## Purpose
+
+Give contributors and reviewers consistent evidence of which checks ran, whether the application builds are usable and which revision passed verification.
+
+## ADDED Requirements
+
+### Requirement: VERIFY-01 Root quality checks
+
+Root commands SHALL check formatting without writing, lint both applications and type-check both applications in strict mode. Shared TypeScript source SHALL receive the same checks when present.
+
+#### Scenario: Detect an error in either application
+
+- **GIVEN** an isolated checkout with a lint violation in the API or a strict type error in the web application
+- **WHEN** the corresponding root check runs
+- **THEN** the command exits unsuccessfully and identifies the affected workspace and file
+
+#### Scenario: Report formatting differences
+
+- **GIVEN** a tracked source file that disagrees with the project's formatting rules
+- **WHEN** the root formatting check runs
+- **THEN** the command identifies the file and fails without changing its contents
+
+### Requirement: VERIFY-02 Usable application builds
+
+A successful root build SHALL provide the API start entry point and web entry page and assets on both fresh builds and cache hits.
+
+#### Scenario: Restore both applications
+
+- **GIVEN** a successful build with unchanged inputs and a disposable checkout missing the generated output directories
+- **WHEN** the same build runs with its cache available
+- **THEN** both applications' entry files and their referenced build assets are present again
+
+### Requirement: VERIFY-03 Independent test selection
+
+Contributors SHALL be able to select unit, integration, component and end-to-end suites independently. Unit tests MUST run without database credentials, running services or external network access.
+
+#### Scenario: Run an isolated unit check
+
+- **GIVEN** a discoverable unit check and a separate integration check with external services stopped
+- **WHEN** a contributor selects the unit suite
+- **THEN** only the unit check runs and its result determines the exit status
+
+#### Scenario: Select a specialized suite
+
+- **GIVEN** checks in each supported suite with the required local prerequisites available
+- **WHEN** a contributor selects integration, component or end-to-end checks
+- **THEN** only the selected suite runs
+- **AND** integration and end-to-end runs execute again on repeated invocation even with unchanged source
+
+### Requirement: VERIFY-04 Truthful test results
+
+An explicit suite run MUST fail on any failed test or zero discovered tests. Backend coverage SHALL report measured line, branch and function results for the selected run.
+
+#### Scenario: A requested suite is empty
+
+- **GIVEN** no tests match the selected suite
+- **WHEN** the suite is invoked explicitly
+- **THEN** the command identifies the absence of tests and exits unsuccessfully without claiming passing tests or measured coverage
+
+#### Scenario: A backend run records coverage
+
+- **GIVEN** executable backend tests and an unrelated previous coverage report
+- **WHEN** a fresh coverage run completes successfully
+- **THEN** the report identifies the tested sources and measured line, branch and function coverage for the new run alone
+
+### Requirement: VERIFY-05 Revision-specific continuous integration
+
+Push and pull request checks SHALL use the documented frozen install and root verification commands. A failed required step MUST fail that revision regardless of its commit message.
+
+#### Scenario: Validate the initial scaffold
+
+- **GIVEN** the workspace contains no application test suites yet
+- **WHEN** continuous integration verifies a pushed revision or pull request
+- **THEN** it checks installation, formatting, lint, types, both builds and isolated test database readiness
+- **AND** it distinguishes pending application suites from checks actually executed
+
+#### Scenario: Preserve failure and recovery
+
+- **GIVEN** an enabled check fails on one revision and the next revision corrects it
+- **WHEN** both revisions are verified
+- **THEN** the first run reports the failure and the subsequent run can pass independently
+- **AND** no rule suppresses a check because the commit describes a RED phase
