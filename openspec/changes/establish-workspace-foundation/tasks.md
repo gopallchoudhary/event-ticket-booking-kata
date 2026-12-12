@@ -41,8 +41,8 @@ For each commit, inspect status and staged and unstaged diffs, stage only relate
 
 ## 6. Establish initial continuous integration (VERIFY-05)
 
-- [ ] 6.1 Configure push and pull request checks for frozen install, formatting, lint, strict types, builds and a disposable PostgreSQL readiness check. Inspect workflow permissions and reproduce the commands locally without private developer settings.
-- [ ] 6.2 Document active checks and the activation of each pending suite with its first real test. Verify there are no commit-message exclusions or suppressed failures, and demonstrate failure and recovery with a temporary broken check followed by a corrected run. Record hosted results only when actually observed.
+- [x] 6.1 Configure push and pull request checks for frozen install, formatting, lint, strict types, builds and a disposable PostgreSQL readiness check. Inspect workflow permissions and reproduce the commands locally without private developer settings.
+- [x] 6.2 Document active checks and the activation of each pending suite with its first real test. Verify there are no commit-message exclusions or suppressed failures, and demonstrate failure and recovery with a temporary broken check followed by a corrected run. Record hosted results only when actually observed.
 
 ## 7. Verify the complete foundation (WS-01 through WS-04, VERIFY-01 through VERIFY-05)
 

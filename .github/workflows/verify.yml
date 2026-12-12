@@ -1,0 +1,37 @@
+name: Verify workspace
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install the workspace package manager
+        run: npm install --global "$(node -p "require('./package.json').packageManager")"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm check-types
+      - run: pnpm build
+      - name: Verify the isolated test database
+        shell: bash
+        run: |
+          echo "KATA_TEST_PASSWORD=$(openssl rand -hex 32)" > apps/api/.env.test
+          db=(docker compose -p tickets-test --env-file apps/api/.env.test -f compose.yaml -f compose.test.yaml)
+          "${db[@]}" up -d --wait
+          name=$("${db[@]}" exec -T postgres psql -U tickets_test -d tickets_test -Atc 'SELECT current_database()')
+          test "$name" = tickets_test
+      - name: Report pending suites
+        run: |
+          echo "Pending first application tests: unit, integration, component, browser and coverage." >> "$GITHUB_STEP_SUMMARY"

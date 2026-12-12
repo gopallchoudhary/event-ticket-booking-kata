@@ -82,9 +82,17 @@ docker compose -p tickets-dev --env-file apps/api/.env -f compose.yaml -f compos
 
 PostgreSQL uses the supplied password during first initialization. Editing an environment file alone does not rotate a password stored in an existing volume.
 
+## Continuous integration
+
+[Verify workspace](.github/workflows/verify.yml) runs on pushes and pull requests. It installs locked dependencies, checks formatting, lint and types, builds both apps and verifies the test database name on a fresh runner.
+
+Enable each suite as a required workflow step with its first real test. Start with unit tests and coverage in the environment validation RED commit. Add integration checks after test database migration, component checks with the first UI tests and Playwright when the local journeys exist. A failed step fails that revision. The next revision gets its own result, preserving the earlier failure.
+
 ## My AI Usage
 
 I used OpenAI Codex CLI to compare the assessment with the starter workspace, explore booking races and token rotation, and write the first OpenSpec proposal and its acceptance scenarios. During foundation setup Codex also configured file protection and checked sample exports through Git. The four original scaffold commits were manual.
+
+Codex aligned the TypeScript and lint tooling, configured the test runners and GitHub Actions, and verified the build cache and database isolation. It used temporary passing and failing samples to check the runners. These samples are excluded from application test results.
 
 The active Codex session is pending export. Before submission, preserve each complete tool-native history under [prompts/](prompts/) or include a permitted public share link. Only credentials, personal information and local paths may be redacted. Do not reformat, summarize or convert the exports.
 
