@@ -1,0 +1,17 @@
+{
+  "extends": "./packages/typescript-config/base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "lib": ["ES2023"],
+    "noEmit": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler"
+  },
+  "include": [
+    "*.config.ts",
+    "packages/*/src/**/*.ts",
+    "packages/*/tests/**/*.ts",
+    "apps/api/tests/**/*.ts",
+    "e2e/**/*.ts"
+  ]
+}

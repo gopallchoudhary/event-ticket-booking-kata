@@ -1,17 +1,31 @@
 {
   "name": "event-ticket-booking-kata",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "turbo run lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "check-types": "turbo run check-types"
+    "lint": "turbo run lint && eslint packages *.config.ts",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check-types": "turbo run check-types && tsc --noEmit",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:component": "vitest run --project component",
+    "test:e2e": "playwright test",
+    "test:coverage": "vitest run --project unit --coverage"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@repo/eslint-config": "workspace:*",
+    "@types/node": "24.19.5",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "jsdom": "31.2.0",
     "prettier": "3.9.6",
     "turbo": "^2.11.14",
-    "typescript": "7.0.2"
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
   },
   "packageManager": "pnpm@11.25.0",
   "engines": {

@@ -7,13 +7,16 @@ node_modules
 
 # Local env files
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+!.env.example
+!.env.test.example
 
 # Testing
 coverage
+playwright-report/
+test-results/
+blob-report/
+*.tsbuildinfo
 
 # Turbo
 .turbo

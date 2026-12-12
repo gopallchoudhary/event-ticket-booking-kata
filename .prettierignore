@@ -1,0 +1,16 @@
+prompts/
+AGENTS.md
+openspec/
+**/node_modules/
+**/*.svg
+**/*.css
+**/*.html
+apps/web/README.md
+packages/eslint-config/README.md
+**/dist/
+**/coverage/
+**/playwright-report/
+**/test-results/
+**/blob-report/
+**/.turbo/
+pnpm-lock.yaml
