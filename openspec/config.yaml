@@ -1,0 +1,417 @@
+schema: spec-driven
+
+context: |
+  ## Project Overview
+
+  Project: Event Ticket Booking System
+  Assessment: Incubyte TDD Kata
+
+  Build a full-stack event ticket booking system demonstrating
+  test-driven development, SOLID principles, clean code,
+  specification-driven development, database consistency,
+  concurrency safety, and responsible AI-assisted development.
+
+  Prioritize correctness, maintainability, testability, and
+  assessment compliance over unnecessary architectural complexity.
+
+  ## Engineering Guidelines
+
+  Read and follow the root AGENTS.md file.
+  AGENTS.md is the authoritative source for coding standards,
+  TDD workflow, Git conventions, AI co-authorship, and
+  definition of done.
+
+  Do not silently change approved architectural decisions
+  or introduce unnecessary dependencies.
+
+  ## Technology Stack
+
+  Infrastructure:
+  - Node.js 24 LTS
+  - TypeScript with strict mode
+  - pnpm workspaces
+  - Turborepo
+  - Docker Compose
+  - ESLint
+  - Prettier
+  - GitHub Actions
+  - OpenSpec
+
+  Backend:
+  - Express 5
+  - RESTful API
+  - PostgreSQL
+  - Prisma ORM
+  - Zod
+  - JWT access tokens
+  - Opaque refresh tokens
+  - HTTP-only cookies
+  - bcrypt
+  - cookie-parser
+  - Swagger/OpenAPI
+
+  Frontend:
+  - React
+  - Vite
+  - React Router
+  - Tailwind CSS
+  - shadcn/ui
+  - Lucide React
+  - Axios
+  - TanStack Query
+  - React Hook Form
+  - Zod
+
+  Testing:
+  - Vitest
+  - Supertest
+  - React Testing Library
+  - Playwright
+  - Vitest V8 coverage
+
+  ## Architecture
+
+  Use a feature-oriented monorepo with a class-based
+  Controller-Service-Repository architecture.
+
+  Implement controllers, services, and repositories as classes.
+
+  Apply SOLID principles, constructor-based dependency injection,
+  interface segregation, and dependency inversion.
+
+  Controllers depend on service interfaces.
+  Services depend on repository interfaces.
+  Concrete implementations explicitly implement their interfaces.
+
+  Define repository interfaces in the services package.
+  Instantiate concrete dependencies in the API composition root.
+
+  Prefer composition over inheritance.
+  Do not introduce unnecessary base classes or DI frameworks.
+
+  Middleware, utilities, route registration, validation schemas,
+  and factories may use functional implementations.
+
+  ## Workspace Boundaries
+
+  apps/api:
+  - Express application and server
+  - Feature-based routes and controllers
+  - Middleware and centralized error handling
+  - Environment configuration
+  - Dependency injection composition root
+
+  apps/web:
+  - React single-page application
+  - Feature-based frontend organization
+  - Authentication and protected routes
+  - Axios and TanStack Query
+
+  packages/db:
+  - Prisma schema and client
+  - Migrations and seed scripts
+  - Database constraints
+
+  packages/contracts:
+  - Shared Zod schemas
+  - Request and response DTOs
+  - Shared TypeScript types
+  - No server-only or database-specific dependencies
+
+  packages/services:
+  - Business logic
+  - Service interfaces and implementations
+  - Repository interfaces
+  - Domain-specific errors
+  - Unit tests
+
+  packages/repositories:
+  - Concrete Prisma repository implementations
+  - Database queries and persistence
+  - Atomic operations and transaction boundaries
+  - Repository integration tests
+
+  packages/eslint-config:
+  - Shared ESLint configuration
+
+  packages/typescript-config:
+  - Shared TypeScript configuration
+
+  Services must not directly depend on Express, Prisma,
+  or concrete repositories.
+
+  Avoid circular package dependencies.
+
+  ## Database
+
+  Use PostgreSQL with four core tables:
+
+  - users
+  - sessions
+  - events
+  - bookings
+
+  Use UUID primary keys, foreign keys, timezone-aware timestamps,
+  Decimal monetary values, unique constraints, and appropriate indexes.
+
+  Enforce critical data integrity rules through database constraints
+  in addition to application-level validation.
+
+  Support general-admission ticket quantities rather than
+  individually numbered seats.
+
+  Preserve booking history and historical ticket prices.
+
+  Use restricted soft deletion for events.
+  Reject event deletion when confirmed bookings exist.
+
+  ## Authentication and Authorization
+
+  Implement custom token-based authentication.
+
+  - JWT access tokens with a proposed lifetime of 15 minutes.
+  - Random opaque refresh tokens with a proposed lifetime of 7 days.
+  - Store only refresh token hashes in the sessions table.
+  - Store both tokens in HTTP-only cookies.
+  - Rotate refresh tokens atomically.
+  - Support independent sessions for multiple devices.
+  - Implement session revocation and logout.
+  - Use role-based authorization with USER and ADMIN roles.
+  - Public registration must never grant administrator privileges.
+  - Provision administrator accounts through a secure seed script.
+  - Configure credentialed CORS and CSRF protection.
+  - Never expose tokens through localStorage or sessionStorage.
+
+  Axios must use withCredentials: true.
+  Implement single-flight refresh handling for concurrent requests.
+
+  Document access-token validity after logout and session revocation.
+
+  ## Booking and Inventory Integrity
+
+  PostgreSQL is the authoritative source of seat availability.
+
+  Use atomic conditional updates and database transactions
+  to prevent overbooking.
+
+  Prefer Read Committed isolation with concurrency-safe operations.
+  Use explicit row-level locks when required to preserve invariants.
+
+  Keep transactions short.
+  Use consistent lock ordering when multiple rows are involved.
+  Avoid unsafe read-check-write operations.
+
+  Booking creation and seat deduction must be atomic.
+  Cancellation and seat restoration must be atomic.
+
+  Available seats must never become negative or exceed total seats.
+
+  Preserve the inventory invariant:
+
+  seatsAvailable = totalSeats - confirmedBookedTickets
+
+  Use positive integer ticket quantities.
+  Reject booking and cancellation after an event has started.
+  Define concurrency-safe event-start cutoff semantics.
+
+  Store the ticket unit price and total price at booking time.
+
+  Use idempotency keys to prevent unintended duplicate bookings.
+  Enforce key uniqueness per user.
+
+  Prevent double cancellation through atomic status transitions.
+
+  Do not lock or reserve inventory when users browse events
+  or open booking dialogs.
+
+  Acquire inventory locks only during actual database transactions.
+
+  ## Environment Configuration
+
+  Use application-specific environment files.
+
+  Maintain separate development and test database configuration.
+
+  Validate backend environment variables using Zod through
+  a testable createEnv factory.
+
+  Separate environment validation from runtime initialization.
+
+  Shared packages receive configuration through dependency injection.
+
+  Prisma CLI commands must explicitly receive the correct
+  environment configuration.
+
+  Frontend environment variables must contain only public values.
+
+  Never commit credentials or actual environment files.
+
+  ## Testing Strategy
+
+  Follow genuine Red-Green-Refactor for every meaningful
+  application behaviour.
+
+  TDD begins with environment validation after initial
+  project scaffolding and testing infrastructure.
+
+  Use a flexible testing pyramid:
+  - Approximately 50% unit tests
+  - Approximately 40% integration tests
+  - Approximately 10% end-to-end tests
+
+  These percentages are guidance, not mandatory quotas.
+
+  Unit tests:
+  - Isolated business logic
+  - Mocked repository interfaces or fake repositories
+  - No actual database dependency
+
+  Integration tests:
+  - Real isolated PostgreSQL test database
+  - Production-equivalent migrations and constraints
+  - Prisma repositories and Supertest API tests
+  - Authentication, authorization, transactions, and concurrency
+
+  Frontend tests:
+  - React Testing Library for component behaviour
+  - Playwright for critical end-to-end user journeys
+
+  Concurrency tests must verify actual database state,
+  transaction rollback, and inventory invariants.
+
+  Use controlled synchronization and independent database
+  connections where necessary to verify contention.
+
+  Internal backend coverage targets:
+  - Line coverage: 90%+
+  - Function coverage: 90%+
+  - Branch coverage: 85%+
+
+  Cover every explicit assessment business rule.
+  Prioritize meaningful assertions over numerical coverage.
+
+  ## Frontend Guidelines
+
+  Build a responsive and accessible React SPA.
+
+  Support authentication, event browsing, searching, filtering,
+  ticket booking, booking cancellation, and admin management.
+
+  Provide clear loading, empty, success, and error states.
+
+  Disable duplicate submissions while mutations are pending.
+
+  Invalidate relevant TanStack Query caches after mutations.
+
+  Never rely on frontend validation as the final authority
+  for booking eligibility or seat availability.
+
+  Use category-based static illustrations, icons, or gradients
+  instead of event image uploads.
+
+  ## Scope and Non-Goals
+
+  Do not introduce:
+  - Redis
+  - BullMQ
+  - Microservices
+  - Distributed locking services
+  - WebSockets
+  - Payment gateways
+  - Numbered seating
+  - Temporary checkout reservations
+  - Cloudinary or file uploads
+  - External authentication providers
+  - Unnecessary architectural abstractions
+
+  Optional deployment must not take priority over
+  mandatory assessment requirements.
+
+  ## Assessment Compliance
+
+  Use a fresh repository created after receiving the assessment.
+
+  Preserve genuine Red-Green-Refactor commit history.
+
+  Every AI-assisted commit must follow the co-authorship
+  requirements defined in AGENTS.md.
+
+  Preserve complete, unedited AI session histories in prompts/
+  or through permitted public share links.
+
+  Only redact credentials, personal information, and local
+  file paths as permitted by the assessment.
+
+  The final submission must include:
+  - Repository link or verified Git bundle
+  - Comprehensive README.md
+  - Local setup instructions
+  - Application screenshots
+  - Actual test report
+  - My AI Usage section
+  - Complete AI conversation histories
+
+  Never fabricate test results, implementation claims,
+  AI usage descriptions, or Git history.
+
+rules:
+  proposal:
+    - Explain the motivation and intended outcome of the change.
+    - Define clear scope and non-goals.
+    - Identify affected capabilities and workspace packages.
+    - Identify dependencies on existing or proposed capabilities.
+    - Distinguish assessment requirements from additional enhancements.
+    - Identify significant risks and unresolved decisions.
+    - Keep changes small, cohesive, and independently verifiable.
+    - Do not silently modify approved architectural decisions.
+
+  specs:
+    - Use normative SHALL or MUST language for requirements.
+    - Describe observable behaviour rather than implementation details.
+    - Use Given-When-Then scenarios for acceptance criteria.
+    - Make every requirement measurable and independently testable.
+    - Include successful flows, invalid inputs, and boundary conditions.
+    - Include authorization and resource ownership scenarios.
+    - Include concurrency and failure scenarios where applicable.
+    - Specify expected error behaviour and unchanged state on failure.
+    - Ensure coverage of every relevant assessment business rule.
+    - Avoid duplicating requirements across unrelated capabilities.
+    - Keep implementation mechanisms in design.md unless they
+      are part of the required system contract.
+
+  design:
+    - Follow the approved class-based architecture.
+    - Document package boundaries and dependency direction.
+    - Identify service and repository interfaces where applicable.
+    - Document important design decisions, alternatives, and trade-offs.
+    - Describe database relationships, constraints, and indexes.
+    - Explain transaction boundaries and concurrency guarantees.
+    - Document lock ordering and failure recovery where applicable.
+    - Address authentication, authorization, and security concerns.
+    - Define API contracts and error handling where relevant.
+    - Identify the appropriate test level for critical behaviours.
+    - Prefer the simplest solution that satisfies the requirements.
+    - Avoid speculative abstractions and unnecessary infrastructure.
+    - Explicitly document unresolved decisions before implementation.
+
+  tasks:
+    - Read AGENTS.md before planning implementation tasks.
+    - Organize tasks by feature and implementation dependency.
+    - Use small, independently verifiable behavioural increments.
+    - Distinguish infrastructure setup from test-driven functionality.
+    - Require genuine Red-Green-Refactor for applicable behaviour.
+    - Write and execute failing tests before implementing functionality.
+    - Verify that RED tests fail for the intended reason.
+    - Implement the minimum functionality needed during GREEN.
+    - Refactor only when meaningful improvements are necessary.
+    - Create separate commits for applicable TDD phases.
+    - Follow Conventional Commits and mandatory AI co-authorship.
+    - Use mocked repositories for isolated unit tests.
+    - Use real PostgreSQL for database integration tests.
+    - Include appropriate negative and concurrency test cases.
+    - Include migration and database constraint tasks when necessary.
+    - Include documentation updates where behaviour changes.
+    - Include linting, type checking, testing, and build verification.
+    - Mark tasks complete only after implementation and verification.
+    - Never fabricate tests, commits, or verification results.
+    - Preserve complete AI conversation histories.
