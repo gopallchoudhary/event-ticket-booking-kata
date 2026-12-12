@@ -1,0 +1,8 @@
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:55433:5432"
+    environment:
+      POSTGRES_DB: tickets_test
+      POSTGRES_USER: tickets_test
+      POSTGRES_PASSWORD: ${KATA_TEST_PASSWORD:?Set KATA_TEST_PASSWORD in apps/api/.env.test}

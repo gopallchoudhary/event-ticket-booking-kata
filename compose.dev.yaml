@@ -1,0 +1,8 @@
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:55432:5432"
+    environment:
+      POSTGRES_DB: tickets_dev
+      POSTGRES_USER: tickets_dev
+      POSTGRES_PASSWORD: ${KATA_DEV_PASSWORD:?Set KATA_DEV_PASSWORD in apps/api/.env}

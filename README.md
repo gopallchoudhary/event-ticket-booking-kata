@@ -1,159 +1,91 @@
-# Turborepo starter
+# Event Ticket Booking System
 
-This Turborepo starter is maintained by the Turborepo core team.
+This Incubyte kata starts with a strict TypeScript workspace for an Express API and a React SPA. The current scaffold starts both apps. Booking features and database migrations are still pending.
 
-## Using this example
+## Local setup
 
-Run the following command:
-
-```sh
-npx create-turbo@latest
-```
-
-## What's inside?
-
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+Use Node.js 24, pnpm 11.25.0, Git and Docker with Compose. From the repository root run
 
 ```sh
-cd my-turborepo
-turbo build
+pnpm install --frozen-lockfile
+pnpm -r list --depth -1
+pnpm dev
 ```
 
-Without global `turbo`, use your package manager:
+The API listens on port 8000 by default. Its empty router currently returns 404. Open the URL printed by Vite (normally http://localhost:5173). Stop both processes with Ctrl+C. To run them separately, use `pnpm --filter api dev` and `pnpm --filter web dev` in separate terminals.
+
+## Workspace
+
+- `apps/api` hosts HTTP routing, middleware and dependency wiring. `apps/web` contains the browser client.
+- `packages/contracts` is for browser-safe DTOs and schemas. `packages/services` owns use cases and repository interfaces.
+- `packages/repositories` will implement the interfaces with Prisma. `packages/db` will own the client, schema, migrations and seeds. These four packages currently contain manifests only.
+- `packages/eslint-config` and `packages/typescript-config` provide shared tooling.
+
+## Quality checks
+
+Run these commands from the root. The first four are read-only with respect to source files.
+
+| Command             | Result                                                                    |
+| ------------------- | ------------------------------------------------------------------------- |
+| `pnpm format:check` | Check source and configuration formatting                                 |
+| `pnpm lint`         | Lint both apps and shared packages                                        |
+| `pnpm check-types`  | Check both apps, shared source and test tooling in strict mode            |
+| `pnpm build`        | Build `apps/api/dist/index.js` and `apps/web/dist/index.html` with assets |
+| `pnpm format`       | Rewrite formatting in place, excluding AI exports                         |
+
+## Tests
+
+Run from the root. Each explicit command exits unsuccessfully if no tests match or a test fails. At the foundation checkpoint there are no committed application tests.
+
+| Command                 | Discovery and prerequisites                                                                                                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test:unit`        | Colocated `src/**/*.test.ts` in the API and shared packages. No database or network required.                                                                                       |
+| `pnpm test:integration` | `tests/integration/**/*.test.ts` in the API and repositories. Persistence tests require the isolated test database and future migrations.                                           |
+| `pnpm test:component`   | `apps/web/src/**/*.test.ts(x)` with React Testing Library and jsdom                                                                                                                 |
+| `pnpm test:e2e`         | Playwright tests under `e2e/`. Install Chromium with `pnpm exec playwright install chromium --only-shell`. Future application journeys require both apps running against test data. |
+| `pnpm test:coverage`    | Unit-only backend V8 coverage. Open `coverage/unit/index.html` after a successful run.                                                                                              |
+
+Keep integration tests out of unit directories. Supertest can exercise the Express app in process. Use actual PostgreSQL for repository behavior and independent connections for contention tests.
+
+## Local PostgreSQL
+
+The scaffold can start without a database. To prepare PostgreSQL 17, copy the examples below only where a local file does not already exist. Keep existing values and add missing keys manually.
+
+| Example                      | Local file           | Setting                                        |
+| ---------------------------- | -------------------- | ---------------------------------------------- |
+| `apps/api/.env.example`      | `apps/api/.env`      | Set `KATA_DEV_PASSWORD` for development        |
+| `apps/api/.env.test.example` | `apps/api/.env.test` | Set a different `KATA_TEST_PASSWORD` for tests |
+| `apps/web/.env.example`      | `apps/web/.env`      | Public API URL only                            |
+
+Use unique, randomly generated passwords. Avoid exporting these keys in the shell because Compose gives shell variables precedence. Keep the project name, environment file and override together. Each project owns a separate volume.
+
+Start development on `127.0.0.1:55432` and check that the query returns `tickets_dev`.
 
 ```sh
-cd my-turborepo
-npx turbo build
-pnpm exec turbo build
-pnpm exec turbo build
+docker compose -p tickets-dev --env-file apps/api/.env -f compose.yaml -f compose.dev.yaml up -d --wait
+docker compose -p tickets-dev --env-file apps/api/.env -f compose.yaml -f compose.dev.yaml exec -T postgres psql -U tickets_dev -d tickets_dev -Atc "SELECT current_database()"
 ```
 
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
+Start tests on `127.0.0.1:55433` and check that the query returns `tickets_test`.
 
 ```sh
-turbo build --filter=docs
+docker compose -p tickets-test --env-file apps/api/.env.test -f compose.yaml -f compose.test.yaml up -d --wait
+docker compose -p tickets-test --env-file apps/api/.env.test -f compose.yaml -f compose.test.yaml exec -T postgres psql -U tickets_test -d tickets_test -Atc "SELECT current_database()"
 ```
 
-Without global `turbo`:
+Stop either project independently, retaining its data.
 
 ```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
+docker compose -p tickets-test --env-file apps/api/.env.test -f compose.yaml -f compose.test.yaml stop
+docker compose -p tickets-dev --env-file apps/api/.env -f compose.yaml -f compose.dev.yaml stop
 ```
 
-### Develop
+PostgreSQL uses the supplied password during first initialization. Editing an environment file alone does not rotate a password stored in an existing volume.
 
-To develop all apps and packages, run the following command:
+## My AI Usage
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
+I used OpenAI Codex CLI to compare the assessment with the starter workspace, explore booking races and token rotation, and write the first OpenSpec proposal and its acceptance scenarios. During foundation setup Codex also configured file protection and checked sample exports through Git. The four original scaffold commits were manual.
 
-```sh
-cd my-turborepo
-turbo dev
-```
+The active Codex session is pending export. Before submission, preserve each complete tool-native history under [prompts/](prompts/) or include a permitted public share link. Only credentials, personal information and local paths may be redacted. Do not reformat, summarize or convert the exports.
 
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+Personal reflection is pending author review.
