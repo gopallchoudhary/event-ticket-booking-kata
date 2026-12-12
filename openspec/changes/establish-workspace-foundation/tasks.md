@@ -46,8 +46,8 @@ For each commit, inspect status and staged and unstaged diffs, stage only relate
 
 ## 7. Verify the complete foundation (WS-01 through WS-04, VERIFY-01 through VERIFY-05)
 
-- [ ] 7.1 Follow the README from a clean checkout, repeat the frozen install, quality checks, both builds and database isolation checks together. Record commands, actual outcomes, commit hashes, pending sessions and any unverified hosted or platform checks.
-- [ ] 7.2 Review the final tracked diff for application behavior changes, credentials, generated output and sample tests. Verify strict OpenSpec validation passes and all completed tasks have supporting evidence.
+- [x] 7.1 Follow the README from a clean checkout, repeat the frozen install, quality checks, both builds and database isolation checks together. Record commands, actual outcomes, commit hashes, pending sessions and any unverified hosted or platform checks.
+- [x] 7.2 Review the final tracked diff for application behavior changes, credentials, generated output and sample tests. Verify strict OpenSpec validation passes and all completed tasks have supporting evidence.
 
 ## Workflow follow-up
 
