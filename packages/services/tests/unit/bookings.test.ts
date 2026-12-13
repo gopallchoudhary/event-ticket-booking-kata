@@ -76,3 +76,31 @@ it("evaluates cancellation eligibility at the revised instant", () => {
     expect(management.canCancel("CONFIRMED", start, true, at)).toBe(false);
   }
 });
+
+it("requests only the owner history and propagates storage failures", async () => {
+  const event = {
+    id: "event",
+    eventCode: "E",
+    name: "Show",
+    venue: "Hall",
+    dateTime: new Date(101).toISOString(),
+    category: "OTHER",
+  };
+  const history = vi
+    .fn()
+    .mockResolvedValueOnce(
+      [false, true].map((deleted) => ({
+        booking,
+        event,
+        deleted,
+        at: new Date(100),
+      })),
+    )
+    .mockRejectedValueOnce(Error("offline"));
+  const service = new management.BookingManagement({ history });
+  expect(await service.history("user")).toEqual(
+    [true, false].map((canCancel) => ({ ...booking, event, canCancel })),
+  );
+  expect(history).toHaveBeenCalledExactlyOnceWith("user");
+  await expect(service.history("user")).rejects.toThrow("offline");
+});
