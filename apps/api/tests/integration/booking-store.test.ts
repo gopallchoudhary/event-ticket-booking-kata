@@ -100,7 +100,7 @@ it("binds only committed keys across owner and status changes", () =>
   }));
 
 import { waitForBlocked } from "./auth-fixture";
-import { bookingSql, booking } from "./fixtures";
+import { bookingSql } from "./fixtures";
 it("rechecks the last seat key after blocking", () =>
   trial(async ({ db, input, book }) => {
     let attempts: Promise<unknown>[] = [];
@@ -126,3 +126,32 @@ it("rechecks the last seat key after blocking", () =>
     ]);
     await inventory(db, input.eventId, 0, 1);
   }));
+
+it.each([true, false])(
+  "arbitrates cross-event keys when rival commit is %s",
+  (commit) =>
+    trial(async ({ db, input, book, other }) => {
+      let contender: Promise<unknown> | undefined;
+      await transaction(async (c) => {
+        await c.query('UPDATE events SET "seatsAvailable"=2 WHERE id=$1', [
+          other,
+        ]);
+        await c.query(bookingSql, [
+          id(),
+          input.userId,
+          other,
+          2,
+          "CONFIRMED",
+          input.key,
+          null,
+        ]);
+        contender = book().catch((e) => e);
+        await waitForBlocked(c, 1);
+      }, commit);
+      expect(await contender).toMatchObject(
+        commit ? { code: "IDEMPOTENCY_CONFLICT" } : { kind: "created" },
+      );
+      await inventory(db, input.eventId, commit ? 4 : 2, commit ? 0 : 1);
+      await inventory(db, other, commit ? 2 : 4, commit ? 1 : 0);
+    }),
+);
