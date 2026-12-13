@@ -10,7 +10,7 @@ For each missing behavior within each task, write one focused test, run it and c
 - [x] 1.2 Drive the optional auth pair with isolated source tests. Verify conflicting local files and process values, no fallback across modes, and the unchanged two-field createEnv result.
 - [x] 1.3 Test partial settings, blanks, malformed hex, wildcard and invalid origin components separately. Verify private failure before Express creation, valid HTTPS and loopback exceptions, and unaffected migration tooling.
 - [x] 1.4 Drive disabled mode with Supertest for all five known routes. Verify 503 AUTH_UNAVAILABLE without cookies or writes, unchanged unknown paths and both public probe contracts with and without storage.
-- [ ] 1.5 Document private settings and disabled mode in README and commented API examples. Verify copied examples start cleanly and no key reaches client configuration or build output.
+- [x] 1.5 Document private settings and disabled mode in README and commented API examples. Verify copied examples start cleanly and no key reaches client configuration or build output.
 
 ## 2. Browser and error boundaries (AUTH-05, AUTH-10, AUTH-11)
 

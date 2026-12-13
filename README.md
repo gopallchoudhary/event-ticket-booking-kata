@@ -137,3 +137,7 @@ After starting the corresponding Compose project run `pnpm db:migrate:dev` or `p
 Integration fixtures verify the authenticated test identity inside each transaction. Most roll back. Committed fixture groups reserve a random UUID shared by their rows and delete only that ID, children first, in teardown. Never reset shared tables. Interrupted processes can leave fixtures behind.
 
 Users own sessions and bookings. Events retain booking history through restrictive foreign keys. The migrations enforce normalized email and event code uniqueness, exact per-user retry keys, valid statuses, seat bounds and exact numeric prices with at most two fractional digits. They also maintain update timestamps. Future booking transactions must coordinate inventory and confirmed quantities. These row checks alone cannot enforce that aggregate.
+
+## Authentication setup
+
+Keep both JWT_ACCESS_SECRET and WEB_ORIGIN unset to disable authentication while retaining public probes. Configure both together in the selected API file for local use, or in the production process. Generate a private 32-byte key as 64 hex digits with Node crypto.randomBytes(32).toString("hex"). Use a different key per environment. Set WEB_ORIGIN to the exact web origin such as http://localhost:5173, without a trailing slash. Production requires HTTPS. Keep these settings out of Vite. Blank, partial and invalid values stop startup.
