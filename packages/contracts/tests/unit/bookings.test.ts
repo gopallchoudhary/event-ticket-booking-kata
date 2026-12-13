@@ -103,3 +103,19 @@ it("accepts only strict matching history entries", () => {
         .success,
     ).toBe(false);
 });
+
+it("allows only an empty cancellation and canonical ID", () => {
+  expect(api.bookingParams.parse({ id: id.toUpperCase() })).toEqual({ id });
+  expect(api.bookingParams.safeParse({ id: "bad" }).success).toBe(false);
+  for (const body of [undefined, {}])
+    expect(api.cancellationBody.safeParse(body).success).toBe(true);
+  for (const body of [
+    null,
+    [],
+    { tickets: 1 },
+    { status: "CANCELLED" },
+    { userId: id },
+    { eventId: id },
+  ])
+    expect(api.cancellationBody.safeParse(body).success).toBe(false);
+});
