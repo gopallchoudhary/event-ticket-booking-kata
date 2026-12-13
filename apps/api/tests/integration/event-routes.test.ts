@@ -95,6 +95,11 @@ it("serves public active event catalog filtering and single-event lookup without
     );
     expect(catalog.status).toBe(200);
     expect(catalog.body).toEqual({ events: [upcoming] });
+    const search = await api.get(
+      `/api/events/search?q=%20summit%20${prefix}%20&category=CONFERENCE`,
+    );
+    expect(search.status).toBe(200);
+    expect(search.body).toEqual(catalog.body);
 
     const withPast = await api.get(
       `/api/events?q=${prefix}&category=CONFERENCE&includePast=true`,
