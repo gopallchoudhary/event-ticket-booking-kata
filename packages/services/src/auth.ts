@@ -1,0 +1,25 @@
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: "USER" | "ADMIN";
+};
+export type Registration = { name: string; email: string; password: string };
+export interface UserRepository {
+  create(data: Omit<User, "id"> & { passwordHash: string }): Promise<User>;
+}
+export interface Passwords {
+  hash(value: string): Promise<string>;
+}
+export interface AuthService {
+  register(data: Registration): Promise<User>;
+}
+export class Authentication implements AuthService {
+  constructor(
+    private readonly users: UserRepository,
+    private readonly passwords: Passwords,
+  ) {}
+  async register(data: Registration): Promise<User> {
+    return { ...data, id: "", role: "USER" };
+  }
+}
