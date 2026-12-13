@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).optional(),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z
     .string()
     .regex(/^[0-9]+$/)
