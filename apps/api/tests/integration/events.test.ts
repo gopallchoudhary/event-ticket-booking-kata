@@ -47,3 +47,38 @@ it("limits categories and reserves normalized codes after deletion", async () =>
     );
   });
 });
+it("enforces inventory bounds and indexes upcoming active events", () =>
+  transaction(async (c) => {
+    const event = await addEvent(c);
+    const update =
+      'UPDATE events SET "totalSeats"=$1,"seatsAvailable"=$2 WHERE id=$3 RETURNING "totalSeats","seatsAvailable"';
+    for (const n of [0, 3])
+      expect((await c.query(update, [3, n, event])).rows).toEqual([
+        { totalSeats: 3, seatsAvailable: n },
+      ]);
+    for (const pair of [
+      [3, -1],
+      [3, 4],
+      [-1, 0],
+    ])
+      await rejects(c, update, [...pair, event], "23514");
+    expect(
+      (
+        await c.query(
+          'SELECT "totalSeats","seatsAvailable" FROM events WHERE id=$1',
+          [event],
+        )
+      ).rows,
+    ).toEqual([{ totalSeats: 3, seatsAvailable: 3 }]);
+    expect(
+      (
+        await c.query(
+          "SELECT indexdef FROM pg_indexes WHERE tablename='events'",
+        )
+      ).rows,
+    ).toContainEqual({
+      indexdef: expect.stringContaining(
+        '("dateTime", id) WHERE ("deletedAt" IS NULL)',
+      ),
+    });
+  }));
