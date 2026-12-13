@@ -112,20 +112,6 @@ Use Conventional Commits: `type(scope): description`. Typical types: `test`, `fe
 - Preserve the required blank lines in the final commit message (use `git commit --cleanup=verbatim -F <message-file>` if needed, with a temporary message file outside the repository). Verify the resulting message with `git log -1 --format=%B`. Do not reuse example claims unless the work and test results actually occurred.
 - The agent may commit autonomously as authorized above; if a commit fails, report or resolve the actual blocker without bypassing safeguards.
 
-### Class-Based Architecture
-
-- Implement controllers, services, and repositories as TypeScript classes.
-- Define explicit interfaces for services and repositories.
-- Use constructor-based dependency injection with `private readonly` dependencies.
-- Controllers must depend on service interfaces.
-- Services must depend on repository interfaces.
-- Concrete implementations must use the `implements` keyword.
-- Instantiate and wire concrete dependencies in the API composition root.
-- Do not instantiate dependencies inside controllers or services.
-- Prefer composition over inheritance.
-- Avoid static methods for business logic that requires dependency injection.
-- Keep middleware, utility functions, Zod schemas, factories, and route definitions functional where appropriate.
-- Do not introduce unnecessary base classes or dependency injection frameworks.
 
 ### Commit message examples
 
@@ -203,3 +189,18 @@ Before final submission:
 - Provide a comprehensive README with project overview, prerequisites, exact local setup/run commands for backend and frontend, database migrations/seed instructions, test commands, screenshots, and `My AI Usage`.
 - Include an actual test report showing executed results and disclose coverage limitations or omitted tests. Preserve complete permitted AI histories in `prompts/`.
 - Ensure the submission repository is fresh, all required work is committed, and no credentials or prohibited copied code are present. Submit a public GitHub repository link or, if the user selects a private submission, create and verify a Git bundle as instructed by the assessment. Do not publish or upload without authorization.
+
+### Class-Based Architecture
+
+- Implement controllers, services, and repositories as TypeScript classes.
+- Define explicit interfaces for services and repositories.
+- Use constructor-based dependency injection with `private readonly` dependencies.
+- Controllers must depend on service interfaces.
+- Services must depend on repository interfaces.
+- Concrete implementations must use the `implements` keyword.
+- Instantiate and wire concrete dependencies in the API composition root.
+- Do not instantiate dependencies inside controllers or services.
+- Prefer composition over inheritance.
+- Avoid static methods for business logic that requires dependency injection.
+- Keep middleware, utility functions, Zod schemas, factories, and route definitions functional where appropriate.
+- Do not introduce unnecessary base classes or dependency injection frameworks.
