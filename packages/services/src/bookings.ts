@@ -46,6 +46,7 @@ export class BookingFailure extends Error {
   constructor(
     readonly code:
       | "IDEMPOTENCY_CONFLICT"
+      | "BOOKING_NOT_FOUND"
       | "INSUFFICIENT_SEATS"
       | "EVENT_NOT_FOUND"
       | "EVENT_ALREADY_STARTED"
