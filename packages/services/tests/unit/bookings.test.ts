@@ -35,3 +35,18 @@ it("allocates once per command and propagates failures", async () => {
   expect(allocate).toHaveBeenCalledExactlyOnceWith(input);
   await expect(service.book(input)).rejects.toThrow("shortage");
 });
+
+it("returns cancelled replays but rejects changed payloads", async () => {
+  const replay = {
+    kind: "existing",
+    booking: { ...booking, status: "CANCELLED", cancelledAt: booking.bookedAt },
+  } as const;
+  const allocate = vi.fn().mockResolvedValue(replay);
+  const service = new domain.Bookings({ allocate });
+  await expect(service.book(input)).resolves.toEqual(replay);
+  for (const change of [{ eventId: "other" }, { tickets: 1 }])
+    await expect(service.book({ ...input, ...change })).rejects.toMatchObject({
+      code: "IDEMPOTENCY_CONFLICT",
+    });
+  expect(allocate).toHaveBeenCalledTimes(3);
+});
