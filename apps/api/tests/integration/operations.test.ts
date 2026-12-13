@@ -29,3 +29,19 @@ it("never probes on health and prevents caching on every readiness result", asyn
     expect(result.headers["set-cookie"]).toBeUndefined();
   }
 });
+function safeError(response: request.Response, status: number, code: string) {
+  expect(response.status).toBe(status);
+  expect(response.body).toEqual({
+    error: { code, message: expect.stringMatching(/\S/) },
+  });
+  expect(response.text).not.toContain("private-marker");
+}
+it("rejects malformed JSON before dispatch", async () => {
+  const check = vi.fn();
+  const response = await request(createApp(new AvailabilityService({ check })))
+    .get("/api/ready")
+    .type("json")
+    .send('{"private-marker":');
+  safeError(response, 400, "INVALID_JSON");
+  expect(check).not.toHaveBeenCalled();
+});
