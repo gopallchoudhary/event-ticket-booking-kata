@@ -4,9 +4,11 @@ import { Card } from "../../../components/ui/Card";
 import { buttonVariants } from "../../../components/ui/styles";
 import type { AuthApi } from "../auth.api";
 import { useSessionQuery } from "../auth.queries";
+import type { EventsApi } from "../../events/events.api";
 
 export type AdminPageProps = {
   api: AuthApi;
+  eventsApi?: EventsApi;
 };
 
 /** Administrator boundary workspace styled with DESIGN.md card and typography tokens. */

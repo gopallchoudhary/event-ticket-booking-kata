@@ -1,12 +1,23 @@
-import type { EventDto } from "@repo/contracts";
+import type { EventDto, Profile } from "@repo/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook } from "@testing-library/react";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { AppView } from "../../src/App";
 import { createApiClient } from "../../src/lib/api-client";
 import { isApiErrorCode } from "../../src/lib/api-error";
 import { bookingKeys, eventKeys } from "../../src/lib/query-keys";
+import type { AuthApi } from "../../src/modules/auth/auth.api";
+import { SessionCoordinator } from "../../src/modules/auth/session-coordinator";
 import { createEventsApi } from "../../src/modules/events/events.api";
 import {
   useAddSeatsMutation,
@@ -269,5 +280,277 @@ describe("admin events TanStack Query mutations", () => {
       queryKey: eventKeys.detail(eventId),
     });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: bookingKeys.me });
+  });
+});
+
+const adminProfile: Profile = {
+  id: "00000000-0000-4000-8000-000000000002",
+  name: "Boss Admin",
+  email: "boss@example.com",
+  role: "ADMIN",
+};
+
+const bookedEventId = "22222222-2222-4222-8222-222222222222";
+
+const bookedEvent: EventDto = {
+  id: bookedEventId,
+  eventCode: "CONC-2026-88",
+  name: "Booked Arena Show",
+  venue: "City Arena",
+  category: "CONCERT",
+  dateTime: "2027-01-15T20:00:00.000Z",
+  ticketPrice: "55.00",
+  totalSeats: 100,
+  seatsAvailable: 95,
+  createdAt: "2026-12-01T10:00:00.000Z",
+  updatedAt: "2026-12-01T10:00:00.000Z",
+};
+
+function renderAdminApp() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+  const api: AuthApi = {
+    me: vi.fn(async () => adminProfile),
+    login: vi.fn(async () => adminProfile),
+    register: vi.fn(async () => adminProfile),
+    refresh: vi.fn(async () => adminProfile),
+    logout: vi.fn(async () => {}),
+  };
+  const coordinator = new SessionCoordinator({
+    tabId: "tab-admin-console",
+    fetchMe: api.me,
+    postRefresh: api.refresh,
+    postLogout: api.logout,
+  });
+
+  const view = render(
+    <AppView
+      api={api}
+      coordinator={coordinator}
+      queryClient={queryClient}
+      initialEntries={["/admin"]}
+    />,
+  );
+  return { ...view, coordinator };
+}
+
+describe("AdminEventsWorkspace on /admin", () => {
+  it("loads includePast roster with 503 retry, creates events with validation and 409 handling, and enforces DESIGN.md tokens", async () => {
+    const user = userEvent.setup();
+    let roster: EventDto[] = [];
+    let failInitial = true;
+    let createCalls = 0;
+
+    server.use(
+      http.get(apiUrl("/events"), ({ request }) => {
+        const url = new URL(request.url);
+        expect(url.searchParams.get("includePast")).toBe("true");
+        if (failInitial) {
+          return HttpResponse.json(
+            {
+              error: {
+                code: "EVENTS_UNAVAILABLE",
+                message: "Admin roster unavailable.",
+              },
+            },
+            { status: 503 },
+          );
+        }
+        return HttpResponse.json({ events: roster });
+      }),
+      http.post(apiUrl("/events"), async ({ request }) => {
+        createCalls += 1;
+        const body = (await request.json()) as { eventCode: string };
+        if (body.eventCode === "DUP-1") {
+          return HttpResponse.json(
+            {
+              error: {
+                code: "EVENT_CODE_TAKEN",
+                message: "Event code already exists.",
+              },
+            },
+            { status: 409 },
+          );
+        }
+        roster = [createdEvent];
+        return HttpResponse.json(createdEvent, { status: 201 });
+      }),
+    );
+
+    const view = renderAdminApp();
+
+    expect(
+      await screen.findByRole("heading", { name: /admin workspace/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /back to dashboard/i }),
+    ).toHaveAttribute("href", "/dashboard");
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /admin roster unavailable/i,
+    );
+
+    failInitial = false;
+    await user.click(screen.getByRole("button", { name: /retry/i }));
+    expect(await screen.findByText(/no events found/i)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/event code/i), "DUP-1");
+    await user.type(screen.getByLabelText(/event name/i), "Summit");
+    await user.type(screen.getByLabelText(/venue/i), "Main Hall");
+    await user.type(
+      screen.getByLabelText(/date and time/i),
+      "2020-01-01T10:00",
+    );
+    await user.type(screen.getByLabelText(/ticket price/i), "24.5");
+    await user.type(screen.getByLabelText(/total seats/i), "50");
+    await user.click(screen.getByRole("button", { name: /create event/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/future/i);
+    expect(createCalls).toBe(0);
+
+    const dateInput = screen.getByLabelText(/date and time/i);
+    await user.clear(dateInput);
+    await user.type(dateInput, "2030-06-15T18:00");
+    await user.click(screen.getByRole("button", { name: /create event/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /event code already exists/i,
+    );
+    expect(screen.getByLabelText(/event code/i)).toHaveValue("DUP-1");
+
+    const codeInput = screen.getByLabelText(/event code/i);
+    await user.clear(codeInput);
+    await user.type(codeInput, "CONF-2026-01");
+    await user.click(screen.getByRole("button", { name: /create event/i }));
+
+    expect(
+      await screen.findByText("Systems Engineering Summit"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("CONF-2026-01")).toBeInTheDocument();
+    expect(view.container.innerHTML).not.toMatch(/indigo-|font-bold|cal\.com/i);
+    view.coordinator.dispose();
+  });
+
+  it("updates metadata without seat fields, adds seats atomically, and gates deletion with confirmation & 409 handling", async () => {
+    const user = userEvent.setup();
+    let eventsList: EventDto[] = [createdEvent, bookedEvent];
+
+    server.use(
+      http.get(apiUrl("/events"), () =>
+        HttpResponse.json({ events: eventsList }),
+      ),
+      http.patch(apiUrl(`/events/${eventId}`), async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        expect(body).not.toHaveProperty("totalSeats");
+        expect(body).not.toHaveProperty("seatsAvailable");
+        const updated: EventDto = {
+          ...createdEvent,
+          name: String(body.name ?? createdEvent.name),
+        };
+        eventsList = eventsList.map((e) => (e.id === eventId ? updated : e));
+        return HttpResponse.json(updated);
+      }),
+      http.post(apiUrl(`/events/${eventId}/seats`), async ({ request }) => {
+        const body = (await request.json()) as { quantity: number };
+        const updated: EventDto = {
+          ...eventsList.find((e) => e.id === eventId)!,
+          totalSeats: 50 + body.quantity,
+          seatsAvailable: 50 + body.quantity,
+        };
+        eventsList = eventsList.map((e) => (e.id === eventId ? updated : e));
+        return HttpResponse.json(updated);
+      }),
+      http.delete(apiUrl(`/events/${bookedEventId}`), () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: "EVENT_HAS_CONFIRMED_BOOKINGS",
+              message: "Cannot delete event with confirmed bookings.",
+            },
+          },
+          { status: 409 },
+        ),
+      ),
+      http.delete(apiUrl(`/events/${eventId}`), () => {
+        eventsList = eventsList.filter((e) => e.id !== eventId);
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+
+    const view = renderAdminApp();
+    expect(
+      await screen.findByText("Systems Engineering Summit"),
+    ).toBeInTheDocument();
+
+    const firstCard = screen.getByTestId(`admin-event-${eventId}`);
+    await user.click(
+      within(firstCard).getByRole("button", { name: /edit metadata/i }),
+    );
+    const editForm = within(firstCard).getByRole("form", {
+      name: /edit event metadata/i,
+    });
+    expect(
+      within(editForm).queryByLabelText(/total seats/i),
+    ).not.toBeInTheDocument();
+
+    const editName = within(editForm).getByLabelText(/event name/i);
+    await user.clear(editName);
+    await user.type(editName, "Systems Summit Revised");
+    await user.click(
+      within(editForm).getByRole("button", { name: /save changes/i }),
+    );
+
+    expect(
+      await screen.findByText("Systems Summit Revised"),
+    ).toBeInTheDocument();
+
+    const seatsInput = within(firstCard).getByLabelText(/additional seats/i);
+    await user.type(seatsInput, "15");
+    await user.click(
+      within(firstCard).getByRole("button", { name: /add seats/i }),
+    );
+    await waitFor(() =>
+      expect(within(firstCard).getByText("65 / 65 seats")).toBeInTheDocument(),
+    );
+
+    const bookedCard = screen.getByTestId(`admin-event-${bookedEventId}`);
+    await user.click(
+      within(bookedCard).getByRole("button", { name: /delete event/i }),
+    );
+    expect(
+      within(bookedCard).getByRole("dialog", { name: /delete event/i }),
+    ).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(
+      within(bookedCard).queryByRole("dialog", { name: /delete event/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(
+      within(bookedCard).getByRole("button", { name: /delete event/i }),
+    );
+    await user.click(
+      within(bookedCard).getByRole("button", { name: /confirm delete/i }),
+    );
+    expect(await within(bookedCard).findByRole("alert")).toHaveTextContent(
+      /confirmed bookings/i,
+    );
+    expect(screen.getByText("Booked Arena Show")).toBeInTheDocument();
+
+    await user.click(
+      within(firstCard).getByRole("button", { name: /delete event/i }),
+    );
+    await user.click(
+      within(firstCard).getByRole("button", { name: /confirm delete/i }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId(`admin-event-${eventId}`),
+      ).not.toBeInTheDocument(),
+    );
+    view.coordinator.dispose();
   });
 });
