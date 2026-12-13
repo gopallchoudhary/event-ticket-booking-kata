@@ -28,6 +28,20 @@ export const apiError: ErrorRequestHandler = (
       .json({ error: { code: error.code, message: "Invalid credentials." } });
     return;
   }
+  if (
+    _request.originalUrl.startsWith("/api/auth/") &&
+    storageUnavailable(error)
+  ) {
+    response
+      .status(503)
+      .json({
+        error: {
+          code: "AUTH_UNAVAILABLE",
+          message: "Authentication unavailable.",
+        },
+      });
+    return;
+  }
   if (response.headersSent) {
     next(new Error("Internal server error."));
     return;
@@ -36,3 +50,27 @@ export const apiError: ErrorRequestHandler = (
     error: { code: "INTERNAL_ERROR", message: "Internal server error." },
   });
 };
+function storageUnavailable(error: unknown) {
+  const failure = z
+    .object({
+      code: z.string(),
+      meta: z
+        .object({
+          driverAdapterError: z
+            .object({ cause: z.object({ kind: z.string() }) })
+            .optional(),
+        })
+        .optional(),
+    })
+    .safeParse(error);
+  if (!failure.success) return false;
+  return (
+    ["P1001", "P1002", "P1017", "P2024", "ECONNREFUSED"].includes(
+      failure.data.code,
+    ) ||
+    ["DatabaseNotReachable", "ConnectionClosed", "SocketTimeout"].includes(
+      failure.data.meta?.driverAdapterError?.cause.kind ?? "",
+    )
+  );
+}
+import { z } from "zod";
