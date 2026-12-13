@@ -35,7 +35,7 @@ Use independent connections, a known blocker and observed PostgreSQL waits with 
 - [x] 4.1 MGMT-03 — Exercise a wait spanning the cutoff separately for an event lock and a booking lock. Verify a fresh database time rejects late attempts and both rows remain unchanged by the cancellation. Test earlier and later committed schedule changes against stale history hints.
 - [x] 4.2 MGMT-06 — Overlap two owner cancellations of the same booking. Confirm one transition, one repeat conflict and one restoration. Also cancel two distinct bookings for one event concurrently and verify both quantities return.
 - [x] 4.3 MGMT-06 — Race a two-ticket cancellation against a two-ticket purchase on a sold-out four-seat event in both orders. Verify shortage then two available, or successful rebooking with zero available.
-- [ ] 4.4 MGMT-06 — Exercise both orders of adding three seats and cancelling two from a sold-out four-seat event. Verify seven total and five available. Race deletion with the final cancellation separately and check EVT-07 plus retained history.
+- [x] 4.4 MGMT-06 — Exercise both orders of adding three seats and cancelling two from a sold-out four-seat event. Verify seven total and five available. Race deletion with the final cancellation separately and check EVT-07 plus retained history.
 - [ ] 4.5 MGMT-04/05 — Use actual cancellation instead of relying solely on the seeded replay fixture. Verify BOOK-05 before and after event soft deletion, including a changed-payload conflict and no new deduction. Retain the original creation tests.
 
 ## 5. Cancellation endpoint and documentation

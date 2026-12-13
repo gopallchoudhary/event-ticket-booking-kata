@@ -254,7 +254,7 @@ it.each(["event", "booking"])(
   10000,
 );
 
-import { PrismaBookings, PrismaEvents, type Write } from "@repo/repositories";
+import { PrismaEvents, type Write } from "@repo/repositories";
 async function overlap(
   db: DatabaseClient,
   first: (write: Write) => Promise<unknown>,
@@ -331,9 +331,9 @@ it.each([true, false])(
           ]);
           pending = book({ key: id() }).catch((e) => e);
           await waitForBlocked(c, 1);
-          const attempt = cancel();
+          const attempt = cancel().catch((error) => error);
           await waitForBlocked(c, 2);
-          attempt.catch(() => {});
+
           pending = Promise.all([pending, attempt]);
         });
         expect(await pending).toMatchObject([
@@ -342,5 +342,75 @@ it.each([true, false])(
         ]);
       }
       await inventory(db, input.eventId, first ? 0 : 2, first ? 2 : 1);
+    }),
+);
+
+it.each([true, false])(
+  "combines additions with cancellation first %s",
+  (first) =>
+    trial(async ({ db, input, book, events }) => {
+      const a = await book();
+      await book({ key: id() });
+      const result = first
+        ? await overlap(
+            db,
+            (w) =>
+              new PrismaCancellations(w).cancelOwned(
+                input.userId,
+                a.booking.id,
+              ),
+            () => events.addSeats(input.eventId, 3),
+          )
+        : await overlap(
+            db,
+            (w) => new PrismaEvents(db, w).addSeats(input.eventId, 3),
+            () => cancellations(db).cancelOwned(input.userId, a.booking.id),
+          );
+      expect(result).not.toBeInstanceOf(Error);
+      await inventory(db, input.eventId, 5, 1);
+    }),
+);
+it.each([true, false])(
+  "coordinates deletion with cancellation first %s",
+  (first) =>
+    trial(async ({ db, input, book, events }) => {
+      const { booking } = await book();
+      const cancel = () =>
+        cancellations(db).cancelOwned(input.userId, booking.id);
+      if (first) {
+        expect(
+          await overlap(
+            db,
+            (w) =>
+              new PrismaCancellations(w).cancelOwned(input.userId, booking.id),
+            () => events.softDelete(input.eventId),
+          ),
+        ).toBeUndefined();
+      } else {
+        let results: Promise<unknown> | undefined;
+        await transaction(async (c) => {
+          await c.query("SELECT id FROM events WHERE id=$1 FOR UPDATE", [
+            input.eventId,
+          ]);
+          const deletion = events.softDelete(input.eventId).catch((e) => e);
+          await waitForBlocked(c, 1);
+          results = Promise.all([deletion, cancel().catch((e) => e)]);
+          await waitForBlocked(c, 2);
+        });
+        expect(await results).toMatchObject([
+          { code: "EVENT_HAS_CONFIRMED_BOOKINGS" },
+          { status: "CANCELLED" },
+        ]);
+      }
+      expect(
+        (await db.event.findUniqueOrThrow({ where: { id: input.eventId } }))
+          .deletedAt !== null,
+      ).toBe(first);
+      expect(
+        await new BookingManagement(new PrismaManagement(db)).history(
+          input.userId,
+        ),
+      ).toMatchObject([{ status: "CANCELLED", canCancel: false }]);
+      await inventory(db, input.eventId, 4, 0);
     }),
 );
