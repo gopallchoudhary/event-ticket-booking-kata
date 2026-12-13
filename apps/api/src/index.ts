@@ -1,9 +1,10 @@
-import { env } from "./env";
+import { createEnv } from "./env";
 import { app as expressApplication } from "./server";
 import http from "node:http";
 
 function init() {
   try {
+    const env = createEnv(process.env);
     const server = http.createServer(expressApplication);
     const PORT = env.PORT ? +env.PORT : 8000;
 

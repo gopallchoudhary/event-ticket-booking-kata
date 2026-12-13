@@ -9,5 +9,3 @@ export function createEnv(env: NodeJS.ProcessEnv) {
   if (!safeParseResult.success) throw new Error(safeParseResult.error.message);
   return safeParseResult.data;
 }
-
-export const env = createEnv(process.env);
