@@ -50,3 +50,18 @@ it("returns cancelled replays but rejects changed payloads", async () => {
     });
   expect(allocate).toHaveBeenCalledTimes(3);
 });
+
+it("checks eligibility at the exact allocation instant", () => {
+  const at = new Date(100);
+  const state = { dateTime: new Date(101), deletedAt: null, seatsAvailable: 2 };
+  domain.assertBookable(state, at, 2);
+  for (const e of [undefined, { ...state, deletedAt: at }])
+    expect(() => domain.assertBookable(e, at, 1)).toThrow("EVENT_NOT_FOUND");
+  for (const t of [99, 100])
+    expect(() =>
+      domain.assertBookable({ ...state, dateTime: new Date(t) }, at, 3),
+    ).toThrow("EVENT_ALREADY_STARTED");
+  expect(() => domain.assertBookable(state, at, 3)).toThrow(
+    "INSUFFICIENT_SEATS",
+  );
+});

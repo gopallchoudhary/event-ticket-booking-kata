@@ -54,3 +54,14 @@ export class BookingFailure extends Error {
     super(code);
   }
 }
+
+export interface AllocationState {
+  dateTime: Date;
+  deletedAt: Date | null;
+  seatsAvailable: number;
+}
+export function assertBookable(
+  event: AllocationState | undefined,
+  at: Date,
+  tickets: number,
+): void {}
