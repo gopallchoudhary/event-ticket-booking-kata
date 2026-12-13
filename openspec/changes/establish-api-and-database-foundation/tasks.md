@@ -39,7 +39,7 @@ Check status, staged and unstaged diffs before each commit. Stage only related f
 
 ## 5. API probes and error handling (HTTP-01 through HTTP-03, ENV-07)
 
-- [ ] 5.1 Drive anonymous health using Supertest against the existing app. Verify exact 200 JSON without storage access or cookies. Preserve the startup order tests using an Express observation that supports route registration.
+- [x] 5.1 Drive anonymous health using Supertest against the existing app. Verify exact 200 JSON without storage access or cookies. Preserve the startup order tests using an Express observation that supports route registration.
 - [ ] 5.2 Drive unavailable readiness in service unit tests with absent configuration, rejected access and controlled timeout, one case at a time. Verify the two-second budget, subsequent recovery and no cached success.
 - [ ] 5.3 Implement the service-owned probe port using the real injected client. Verify empty migrated tables succeed, incomplete or inaccessible storage fails, and a read-only check changes no records. Confirm connection and query limits release resources after failure.
 - [ ] 5.4 Wire the controller, service and repository classes at API startup. Test anonymous readiness with Supertest for 200, 503, cache prevention and safe bodies. Verify clean startup, continued liveness during a real outage, recovery on the next successful probe and teardown without leaked connections.
