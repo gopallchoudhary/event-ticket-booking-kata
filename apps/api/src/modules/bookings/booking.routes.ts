@@ -1,3 +1,4 @@
+import type { BookingController } from "./booking.controller";
 import { bookingKey, bookingBody, bookingParams } from "@repo/contracts";
 import {
   requireJsonContentType,
@@ -11,18 +12,18 @@ import { sendApiError } from "../../common/utils/api-response";
 import { protect } from "../../middlewares/authorize.middleware";
 import { requireCsrfAndOrigin } from "../../middlewares/csrf.middleware";
 export function createBookingRoutes(
-  storage: boolean,
+  controller: BookingController | undefined,
   origin?: string,
   sessions?: SessionService,
 ) {
   const router = Router();
   const path = "/:id/book";
-  if (!storage || !origin || !sessions) {
+  if (!controller || !origin || !sessions) {
     router.post(path, (_req, res) =>
       sendApiError(
         res,
         503,
-        storage ? "AUTH_UNAVAILABLE" : "EVENTS_UNAVAILABLE",
+        controller ? "AUTH_UNAVAILABLE" : "EVENTS_UNAVAILABLE",
         "Booking unavailable.",
       ),
     );
@@ -36,13 +37,19 @@ export function createBookingRoutes(
     requireJsonContentType,
     validateParams(bookingParams, "Invalid event identifier."),
     validateBody(bookingBody, "Invalid ticket quantity."),
-    (req, res, next) => {
+    (req, res) => {
       const key = bookingKey.safeParse(req.get("Idempotency-Key"));
       if (!key.success) {
         sendApiError(res, 400, "VALIDATION_ERROR", "Invalid booking key.");
         return;
       }
-      next();
+      if (!res.locals.user) throw Error("Missing identity");
+      return controller.book(res, {
+        userId: res.locals.user.id,
+        eventId: bookingParams.parse(res.locals.validatedParams).id,
+        key: key.data,
+        tickets: req.body.tickets,
+      });
     },
   );
   return router;

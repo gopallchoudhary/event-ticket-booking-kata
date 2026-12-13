@@ -1,4 +1,4 @@
-import { createBookingRoutes } from "../bookings/booking.routes";
+import { createBookingModule } from "../bookings/booking.module";
 import type { DatabaseClient } from "@repo/db";
 import { PrismaEvents } from "@repo/repositories";
 import { EventsManagement } from "@repo/services";
@@ -26,7 +26,7 @@ export function createEventsModule(
 
   const sessions =
     auth && db ? createSessionsService(auth.secret, db) : undefined;
-  router.use(createBookingRoutes(Boolean(db), auth?.origin, sessions));
+  router.use(createBookingModule(db, auth?.origin, sessions));
   if (!db) {
     router.use(createEventRoutes());
     return router;
