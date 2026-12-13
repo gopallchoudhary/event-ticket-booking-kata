@@ -96,7 +96,10 @@ Use a flexible testing pyramid: approximately 50% unit, 40% integration and 10% 
 - Keep all current and future tests outside `src/`. Each app and shared package owns its `tests/` directory. Place `*.test.ts` files in `tests/unit/` or `tests/integration/` and web component tests in `apps/web/tests/component/` (`*.test.ts` or `*.test.tsx`).
 - Keep cross-application Playwright journeys in the repository's `tests/e2e/` as `*.spec.ts`. Organize each suite by feature as needed and keep fixtures and helpers in the corresponding test tree.
 - Unit tests must not require a database or external network. Mock interfaces rather than Prisma internals; do not mirror the production algorithm in a fake and mistake it for proof of correctness.
-- Integration tests must use actual PostgreSQL and the real Prisma implementation. Verify persisted state as well as HTTP responses, especially after rejected operations and rollbacks. Do not mock database operations in these tests.
+- Backend integration tests must use actual PostgreSQL
+  and the real Prisma implementation. Verify persisted state as well as HTTP responses, especially after rejected operations and rollbacks. Do not mock database operations in these tests.
+  - Frontend integration tests may mock HTTP boundaries
+  using MSW.
 - Use a dedicated test database with the same migrations as development. Guard destructive cleanup against non-test databases. Isolate test data and parallel workers; use deterministic fixtures, independent connections and controlled synchronization for concurrency tests. Do not rely solely on `Promise.all()` or arbitrary sleeps to prove contention.
 - Control time for unit tests and use deterministic event dates in integration tests. Test exact event-start boundaries, not only clearly past/future dates.
 - Aim for backend line/function coverage of 90%+ and branch coverage of 85%+, and cover every explicit business rule. These are internal targets, not Incubyte thresholds. Report actual results and gaps honestly.
@@ -127,6 +130,22 @@ Additional execution rules:
 - Keep test output concise while preserving actual failures, diagnostics, and test summaries.
 - Do not rerun an unchanged passing test suite solely to repeat verification without a meaningful reason.
 - Never weaken assertions, skip failing tests, fabricate results, or compromise test isolation to reduce execution time.
+
+### Frontend Testing Strategy
+
+- Follow Red-Green-Refactor TDD for meaningful frontend behavior, including forms, validation, authentication, authorization, filtering, booking and administration.
+- Prioritize Vitest and React Testing Library component and integration tests over isolated tests of implementation details.
+- Test user-visible behavior using accessible queries and realistic user interactions.
+- Mock HTTP boundaries using MSW where appropriate. Do not mock Axios or TanStack Query internals unnecessarily.
+- Use isolated QueryClient instances and deterministic network responses in tests.
+- Cover successful, loading, empty, pending, error and unauthorized states where applicable.
+- Verify protected routes, role-based UI rendering, form validation, booking restrictions, cancellation eligibility and API error handling.
+- Test authentication refresh behavior, concurrent refresh requests and bounded retry handling.
+- Do not write redundant tests for purely presentational components, static markup, styling or third-party library behavior.
+- Do not duplicate backend business-rule tests in the frontend. Verify that the UI correctly reflects backend responses and prevents invalid user interactions.
+- Visual styling, typography, spacing and responsive layout adjustments do not require artificial TDD cycles. Verify them through browser inspection.
+- Reserve Playwright E2E tests for critical cross-application user journeys during final verification.
+- Run targeted frontend tests during individual TDD cycles and the complete frontend test suite after Change 11.
 
 ## 6. Database and booking integrity
 
@@ -251,3 +270,8 @@ Before final submission:
 - Avoid static methods for business logic that requires dependency injection.
 - Keep middleware, utility functions, Zod schemas, factories, and route definitions functional where appropriate.
 - Do not introduce unnecessary base classes or dependency injection frameworks.
+
+### UI
+- All frontend implementations must follow `apps/web/DESIGN.md`
+  as the authoritative visual design reference. Maintain consistent
+  design tokens, typography, spacing, and component styling.
