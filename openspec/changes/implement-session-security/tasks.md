@@ -17,7 +17,7 @@ Read `AGENTS.md`, `proposal.md`, `specs/`, and `design.md` before applying. Keep
 ## 3. Credentialed Axios transport and cross-tab coordination (WEB-02, WEB-04, WEB-05)
 
 - [x] 3.1 Drive the Axios client (`WEB-02`, `WEB-04`) with failing component/unit tests in `apps/web/tests/component/api-client.test.ts` asserting `withCredentials: true`, `X-CSRF-Protection: 1` on auth POSTs, single-flight coalescing of simultaneous `401` responses into one `POST /api/auth/refresh`, one-shot retry only, and exclusion of `/auth/` endpoints from refresh interception. Implement `apps/web/src/lib/api-client.ts` and verify tests pass.
-- [ ] 3.2 Drive cross-tab coordination (`WEB-05`) with failing tests in `apps/web/tests/component/session-coordinator.test.ts` using simulated `navigator.locks` and `BroadcastChannel`: verify overlapping refreshes serialize under the lock, the second waiter rechecks `/api/auth/me` instead of replaying a rotated cookie, logout runs under the lock and broadcasts `"LOGOUT"`, and zero token strings appear in broadcasts or web storage. Implement `apps/web/src/modules/auth/session-coordinator.ts` and verify tests pass.
+- [x] 3.2 Drive cross-tab coordination (`WEB-05`) with failing tests in `apps/web/tests/component/session-coordinator.test.ts` using simulated `navigator.locks` and `BroadcastChannel`: verify overlapping refreshes serialize under the lock, the second waiter rechecks `/api/auth/me` instead of replaying a rotated cookie, logout runs under the lock and broadcasts `"LOGOUT"`, and zero token strings appear in broadcasts or web storage. Implement `apps/web/src/modules/auth/session-coordinator.ts` and verify tests pass.
 
 ## 4. SPA authentication UI, session state, and route guards (WEB-03, WEB-06, VERIFY-08)
 

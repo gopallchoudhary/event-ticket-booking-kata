@@ -1,4 +1,4 @@
-import type { PublicUser } from "@repo/contracts";
+import type { Profile } from "@repo/contracts";
 import { expect, it, vi } from "vitest";
 import {
   SessionCoordinator,
@@ -47,7 +47,7 @@ function createChannelBus() {
   return { posted, connect };
 }
 
-const alice: PublicUser = {
+const alice: Profile = {
   id: "00000000-0000-4000-8000-000000000001",
   name: "Alice",
   email: "alice@example.com",
