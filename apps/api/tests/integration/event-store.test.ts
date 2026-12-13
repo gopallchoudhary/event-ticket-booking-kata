@@ -28,20 +28,16 @@ async function cleanupEvents(ids: string[], userIds: string[] = []) {
   }, true);
 }
 
-async function waitForLockWait(
-  pool: ReturnType<typeof openPool>,
-  relation: string,
-) {
+async function waitForLockWait(pool: ReturnType<typeof openPool>) {
   const deadline = Date.now() + 2000;
   while (Date.now() < deadline) {
     const res = await pool.query<{ count: string }>(
-      "SELECT count(*) FROM pg_locks WHERE relation = $1::regclass AND NOT granted",
-      [relation],
+      "SELECT count(*) FROM pg_stat_activity WHERE datname = 'tickets_test' AND wait_event_type = 'Lock'",
     );
     if (Number(res.rows[0]?.count) > 0) return;
     await new Promise((r) => setTimeout(r, 10));
   }
-  throw new Error(`Timed out waiting for lock contention on ${relation}`);
+  throw new Error("Timed out waiting for PostgreSQL row lock contention");
 }
 
 function makeStore(db: ReturnType<typeof createClient>) {
@@ -236,9 +232,9 @@ it("updates metadata without modifying inventory and maps normalized code collis
       store.update(eventA.id, { eventCode: ` ${codeB.toLowerCase()} ` }),
     ).rejects.toMatchObject({ code: "EVENT_CODE_TAKEN" });
 
-    await expect(
-      store.update(id(), { name: "Missing" }),
-    ).rejects.toMatchObject({ code: "EVENT_NOT_FOUND" });
+    await expect(store.update(id(), { name: "Missing" })).rejects.toMatchObject(
+      { code: "EVENT_NOT_FOUND" },
+    );
 
     await db.$executeRaw`UPDATE events SET "deletedAt" = clock_timestamp() WHERE id = ${eventB.id}::uuid`;
     await expect(
@@ -303,7 +299,7 @@ it("adds seats atomically on upcoming active events, rejects started/deleted/ove
         [active.id],
       );
       pendingB = storeB.addSeats(active.id, 5);
-      await waitForLockWait(pool, "events");
+      await waitForLockWait(pool);
       await lockClient.query("COMMIT");
     } catch (error) {
       await lockClient.query("ROLLBACK").catch(() => {});
@@ -364,7 +360,7 @@ it("enforces restricted soft deletion with CANCELLED vs CONFIRMED bookings and s
       userIds.push(userId);
       const cancelledRow = booking(userId, cancelledEvent.id);
       cancelledRow[4] = "CANCELLED";
-      cancelledRow[6] = new Date("2026-12-13T00:00:00.000Z");
+      cancelledRow[6] = new Date("2026-12-13T00:00:00.000Z").toISOString();
       await c.query(bookingSql, cancelledRow);
       await c.query(bookingSql, booking(userId, confirmedEvent.id));
     }, true);
@@ -390,7 +386,7 @@ it("enforces restricted soft deletion with CANCELLED vs CONFIRMED bookings and s
         [racingEvent.id],
       );
       pendingDelete = store.softDelete(racingEvent.id);
-      await waitForLockWait(pool, "events");
+      await waitForLockWait(pool);
       await lockClient.query(bookingSql, booking(userIds[0]!, racingEvent.id));
       await lockClient.query("COMMIT");
     } catch (error) {
