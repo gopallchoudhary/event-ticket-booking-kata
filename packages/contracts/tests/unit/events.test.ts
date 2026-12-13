@@ -130,6 +130,17 @@ it("validates the name filter by Unicode code points", () => {
   }
 });
 
+it("validates the venue filter by Unicode code points", () => {
+  const value = "🎷".repeat(200);
+  expect(eventListQuery.parse({ venue: ` ${value} `, q: " " })).toEqual({
+    venue: value,
+    includePast: false,
+  });
+  for (const venue of [" ", value + "x", "a\0b", ["a", "b"]]) {
+    expect(eventListQuery.safeParse({ venue }).success).toBe(false);
+  }
+});
+
 it("validates event list query filters and public event DTO envelopes", () => {
   expect(eventListQuery.parse({})).toEqual({ includePast: false });
   expect(
