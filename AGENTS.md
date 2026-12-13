@@ -102,6 +102,32 @@ Use a flexible testing pyramid: approximately 50% unit, 40% integration and 10% 
 - Aim for backend line/function coverage of 90%+ and branch coverage of 85%+, and cover every explicit business rule. These are internal targets, not Incubyte thresholds. Report actual results and gaps honestly.
 - Prioritize backend unit and integration tests if time is limited; retain a small E2E suite for registration/login, booking/cancellation and admin operations where feasible.
 
+
+### Test Execution and Resource Optimization
+
+Minimize redundant test execution and AI resource consumption without compromising genuine TDD, regression safety, or assessment requirements.
+
+- **RED:** Run only the newly added tests and verify that they fail for the intended behavioral reason.
+- **GREEN:** Run the newly added tests and relevant regression tests.
+- **REFACTOR:** Run tests covering the affected behavior and modules.
+- **Feature verification:** Run only the relevant unit, integration, and component tests for the current OpenSpec change, including affected dependent modules.
+- **Backend completion:** Run the complete backend test suite after completing `implement-booking-management` (Change 09).
+- **Frontend completion:** Run the complete frontend test suite after completing `build-web-booking-and-administration` (Change 11).
+- **Final verification:** Run the complete project test suite, Playwright E2E tests, comprehensive coverage reporting, lint, type-check, and production build during `verify-and-prepare-assessment` (Change 12).
+
+Additional execution rules:
+
+- Do not repeatedly execute the entire monorepo test suite during individual TDD cycles.
+- Use workspace-specific and test-file-specific filters wherever possible.
+- Do not regenerate comprehensive coverage reports after every behavioral increment.
+- Defer the full browser E2E suite until final verification. Run targeted E2E smoke tests earlier when necessary to validate critical cross-layer functionality.
+- Never defer critical database integration, transaction, concurrency, authentication, authorization, or business-rule tests.
+- Run broader regression tests when modifying shared contracts, database schemas, authentication infrastructure, or cross-cutting functionality.
+- Reuse initialized test infrastructure where safe, while maintaining database isolation and deterministic test execution.
+- Keep test output concise while preserving actual failures, diagnostics, and test summaries.
+- Do not rerun an unchanged passing test suite solely to repeat verification without a meaningful reason.
+- Never weaken assertions, skip failing tests, fabricate results, or compromise test isolation to reduce execution time.
+
 ## 6. Database and booking integrity
 
 The detailed schema and concurrency design belong in OpenSpec. The agreed model uses users, sessions, events and bookings; general-admission inventory uses counts rather than individual seat records.
