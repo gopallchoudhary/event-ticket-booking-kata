@@ -7,7 +7,10 @@ const { readFileSync, listen } = vi.hoisted(() => ({
   listen: vi.fn(),
 }));
 vi.mock("node:fs", () => ({ readFileSync }));
-vi.mock("express", () => ({ default: vi.fn() }));
+vi.mock("express", async (original) => {
+  const module = await original<typeof import("express")>();
+  return { default: vi.fn(module.default) };
+});
 vi.mock("node:http", () => ({
   default: { createServer: vi.fn(() => ({ listen })) },
 }));
