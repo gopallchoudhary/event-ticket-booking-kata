@@ -318,6 +318,7 @@ describe("EventsPage discovery and EventCard states", () => {
     renderEventsPage("/events?q=Nonexistent");
     expect(screen.getByRole("status")).toHaveTextContent(/loading events/i);
 
+    await waitFor(() => expect(resolveInitial).toBeTypeOf("function"));
     mode = "empty";
     resolveInitial(HttpResponse.json({ events: [] }));
 
