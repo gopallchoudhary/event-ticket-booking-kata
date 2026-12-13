@@ -228,3 +228,32 @@ it(
   () => capacity(1, 20, 10),
   15000,
 );
+
+it("samples the revised cutoff after waiting for a locked event", () =>
+  trial(async ({ db, input, book }) => {
+    await db.event.findUniqueOrThrow({ where: { id: input.eventId } });
+    let result: Promise<unknown> | undefined;
+    await transaction(async (c) => {
+      await c.query(
+        `UPDATE events SET "dateTime"=clock_timestamp()+interval '500 milliseconds' WHERE id=$1`,
+        [input.eventId],
+      );
+      result = book().catch((error) => error);
+      await waitForBlocked(c, 1);
+      const started = async () =>
+        (
+          await c.query(
+            'SELECT "dateTime"<=clock_timestamp() AS started FROM events WHERE id=$1',
+            [input.eventId],
+          )
+        ).rows[0].started;
+      expect(await started()).toBe(false);
+      const deadline = Date.now() + 900;
+      while (!(await started())) {
+        if (Date.now() > deadline)
+          throw Error("Database clock did not reach cutoff");
+      }
+    }, true);
+    expect(await result).toMatchObject({ code: "EVENT_ALREADY_STARTED" });
+    await inventory(db, input.eventId, 4, 0);
+  }));
