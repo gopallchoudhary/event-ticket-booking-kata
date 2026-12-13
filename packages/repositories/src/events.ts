@@ -77,6 +77,7 @@ export class PrismaEvents implements EventRepository {
     const category = filter.category ?? null;
     const from = filter.from ?? null;
     const to = filter.to ?? null;
+    const maxPrice = filter.maxPrice ?? null;
     const minPrice = filter.minPrice ?? null;
     const pattern = filter.q ? escapeLike(filter.q) : null;
     const venue = filter.venue ? escapeLike(filter.venue) : null;
@@ -103,6 +104,7 @@ export class PrismaEvents implements EventRepository {
         AND (${venue}::text IS NULL OR venue ILIKE ${venue} ESCAPE '!')
         AND (${from}::timestamptz IS NULL OR "dateTime" >= ${from}::timestamptz)
         AND (${to}::timestamptz IS NULL OR "dateTime" <= ${to}::timestamptz)
+        AND (${maxPrice}::numeric IS NULL OR "ticketPrice" <= ${maxPrice}::numeric)
         AND (${minPrice}::numeric IS NULL OR "ticketPrice" >= ${minPrice}::numeric)
         AND (
           ${pattern}::text IS NULL
