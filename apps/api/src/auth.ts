@@ -10,14 +10,19 @@ export class AuthController {
     private readonly sessions: SessionService,
     private readonly secure: boolean,
   ) {}
+  refresh: RequestHandler = async (req, res) => {
+    const { pair, user } = await this.sessions.refresh(
+      req.cookies.refresh_token,
+    );
+    cookies(res, this.secure, pair);
+    res.json(publicUser.parse(user));
+  };
   login: RequestHandler = async (req, res) => {
     const parsed = login.safeParse(req.body);
     if (!parsed.success) {
-      res
-        .status(400)
-        .json({
-          error: { code: "VALIDATION_ERROR", message: "Invalid account data." },
-        });
+      res.status(400).json({
+        error: { code: "VALIDATION_ERROR", message: "Invalid account data." },
+      });
       return;
     }
     const user = publicUser.parse(await this.service.verify(parsed.data));

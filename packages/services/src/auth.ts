@@ -55,14 +55,23 @@ export type Pair = {
   refresh: string;
 };
 export interface Issuer {
+  digest(value: unknown): string | null;
+  replacement(): Replacement;
   read(value: unknown): { sub: string; sid: string } | null;
   issue(sub: string, sid: string, now: number, end: number): Pair;
 }
+export type Replacement = {
+  hash: string;
+  issue: (sub: string, sid: string, now: number, end: number) => Pair;
+};
+export type Renewal = { user: User; pair: Pair };
 export interface SessionRepository {
+  rotate(hash: string, next: Replacement): Promise<Renewal | null>;
   active(sub: string, sid: string): Promise<User | null>;
   start(user: User, tokens: Issuer): Promise<Pair>;
 }
 export interface SessionService {
+  refresh(value: unknown): Promise<Renewal>;
   identify(value: unknown): Promise<User | null>;
   login(user: User): Promise<Pair>;
 }
@@ -71,6 +80,13 @@ export class Sessions implements SessionService {
     private readonly repo: SessionRepository,
     private readonly tokens: Issuer,
   ) {}
+  async refresh(value: unknown) {
+    const hash = this.tokens.digest(value);
+    const result =
+      hash && (await this.repo.rotate(hash, this.tokens.replacement()));
+    if (!result) throw new AuthFailure("INVALID_REFRESH");
+    return result;
+  }
   async identify(value: unknown) {
     const identity = this.tokens.read(value);
     return identity ? this.repo.active(identity.sub, identity.sid) : null;

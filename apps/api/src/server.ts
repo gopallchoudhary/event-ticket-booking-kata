@@ -110,6 +110,7 @@ export function createApp(
     );
     app.post("/api/auth/register", controller.register);
     app.post("/api/auth/login", controller.login);
+    app.post("/api/auth/refresh", controller.refresh);
   }
   app.post(
     ["/api/auth/login", "/api/auth/logout", "/api/auth/refresh"],

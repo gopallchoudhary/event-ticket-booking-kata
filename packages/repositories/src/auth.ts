@@ -1,3 +1,4 @@
+import type { Replacement } from "@repo/services";
 import type { Issuer, SessionRepository } from "@repo/services";
 import { randomUUID } from "node:crypto";
 import { AuthFailure, type UserRepository, type User } from "@repo/services";
@@ -24,6 +25,25 @@ export type Tx = Pick<DatabaseClient, "user" | "session" | "$queryRaw">;
 export type Write = <T>(work: (tx: Tx) => Promise<T>) => Promise<T>;
 export class PrismaSessions implements SessionRepository {
   constructor(private readonly write: Write) {}
+  rotate(hash: string, next: Replacement) {
+    return this.write(async (tx) => {
+      // Recheck expiry in a fresh statement after waiting for the session lock.
+      await tx.$queryRaw`SELECT id FROM sessions WHERE "refreshTokenHash"=${hash} FOR UPDATE`;
+      const [row] = await tx.$queryRaw<
+        (User & { sid: string; now: number; end: number })[]
+      >`
+UPDATE sessions s SET "refreshTokenHash"=${next.hash}
+FROM users u WHERE s."userId"=u.id AND s."refreshTokenHash"=${hash}
+AND s."revokedAt" IS NULL AND s."expiresAt">clock_timestamp()
+RETURNING u.id,u.name,u.email,u.role::text,s.id AS sid,
+floor(extract(epoch FROM clock_timestamp()))::int AS now,
+floor(extract(epoch FROM s."expiresAt"))::int AS "end"`;
+      if (!row) return null;
+      const { sid, now, end, ...user } = row;
+      if (now >= end) throw new AuthFailure("INVALID_REFRESH");
+      return { user, pair: next.issue(user.id, sid, now, end) };
+    });
+  }
   active(sub: string, sid: string) {
     return this.write(async (tx) => {
       const [user] = await tx.$queryRaw<

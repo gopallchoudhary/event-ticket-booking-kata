@@ -37,8 +37,26 @@ export class Tokens {
     private readonly secret: string,
     private readonly random = () => randomBytes(32).toString("base64url"),
   ) {}
-  issue(sub: string, sid: string, now: number, end: number) {
+  digest(value: unknown) {
+    return typeof value === "string" && /^[\w-]{43}$/.test(value)
+      ? digest(value)
+      : null;
+  }
+  replacement() {
     const refresh = this.random();
+    return {
+      hash: digest(refresh),
+      issue: (sub: string, sid: string, now: number, end: number) =>
+        this.issue(sub, sid, now, end, refresh),
+    };
+  }
+  issue(
+    sub: string,
+    sid: string,
+    now: number,
+    end: number,
+    refresh = this.random(),
+  ) {
     const access = jwt.sign(
       { sub, sid, iat: now, exp: Math.min(end, now + 900), purpose: "access" },
       Buffer.from(this.secret, "hex"),

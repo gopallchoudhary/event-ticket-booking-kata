@@ -16,6 +16,14 @@ export const apiError: ErrorRequestHandler = (
       .json({ error: { code: "INVALID_JSON", message: "Malformed JSON." } });
     return;
   }
+  if (error instanceof AuthFailure && error.code === "INVALID_REFRESH") {
+    response
+      .status(401)
+      .json({
+        error: { code: error.code, message: "Invalid refresh credential." },
+      });
+    return;
+  }
   if (error instanceof AuthFailure && error.code === "EMAIL_TAKEN") {
     response.status(409).json({
       error: { code: error.code, message: "Email already registered." },
@@ -32,14 +40,12 @@ export const apiError: ErrorRequestHandler = (
     _request.originalUrl.startsWith("/api/auth/") &&
     storageUnavailable(error)
   ) {
-    response
-      .status(503)
-      .json({
-        error: {
-          code: "AUTH_UNAVAILABLE",
-          message: "Authentication unavailable.",
-        },
-      });
+    response.status(503).json({
+      error: {
+        code: "AUTH_UNAVAILABLE",
+        message: "Authentication unavailable.",
+      },
+    });
     return;
   }
   if (response.headersSent) {
