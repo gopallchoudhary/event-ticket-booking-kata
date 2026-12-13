@@ -5,7 +5,7 @@ Read `AGENTS.md`, `apps/web/DESIGN.md`, `proposal.md`, `specs/`, and `design.md`
 ## 1. Design system foundation, bundled typography, and MSW setup
 
 - [x] 1.1 Inspect compatible versions and install `@fontsource/inter`, `@fontsource/jetbrains-mono`, and `msw` (`devDependency`) in `apps/web`. Verify `pnpm install --frozen-lockfile`, `pnpm --filter web check-types`, and existing `pnpm test:component` remain green.
-- [ ] 1.2 Configure Tailwind v4 `@theme` design tokens, typography hierarchy (`Inter` weight-600 negative-tracked display substitute + `Inter` UI + `JetBrains Mono` monospace), 4px spacing scale, radius scale (`8px`/`12px`/`16px`/pill/circle), soft elevation shadows, and [apps/web/index.html](../../../apps/web/index.html) title/meta in `apps/web/src/index.css` and `main.tsx`. Add scoped MSW lifecycle helpers in `apps/web/tests/helpers/msw.ts` and shared `apps/web/src/components/ui/` primitives (`Button`, `Badge`, `Card`, `InputField`).
+- [x] 1.2 Configure Tailwind v4 `@theme` design tokens, typography hierarchy (`Inter` weight-600 negative-tracked display substitute + `Inter` UI + `JetBrains Mono` monospace), 4px spacing scale, radius scale (`8px`/`12px`/`16px`/pill/circle), soft elevation shadows, and [apps/web/index.html](../../../apps/web/index.html) title/meta in `apps/web/src/index.css` and `main.tsx`. Add scoped MSW lifecycle helpers in `apps/web/tests/helpers/msw.ts` and shared `apps/web/src/components/ui/` primitives (`Button`, `Badge`, `Card`, `InputField`).
 
 ## 2. Typed events API client and TanStack Query hooks (`WEVT-01`, `WEVT-02`, `WEVT-03`, `WEVT-05`)
 
