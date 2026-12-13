@@ -1,0 +1,13 @@
+http:
+  routers:
+    api:
+      rule: "Host(`eventbookingbackend.gopalchoudhary.dev`)"
+      entryPoints: [websecure]
+      tls:
+        certResolver: letsencrypt
+      service: api
+  services:
+    api:
+      loadBalancer:
+        servers:
+          - url: http://api:8000

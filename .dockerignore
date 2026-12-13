@@ -1,0 +1,17 @@
+**
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!apps/api/package.json
+!apps/api/src/**
+!apps/api/scripts/neon-target.ts
+!apps/api/ts*.ts
+!apps/api/tsconfig.json
+!packages/*/package.json
+!packages/*/src/**
+!packages/db/prisma/**
+!packages/db/prisma.config.ts
+!packages/typescript-config/*.json
+**/.env*
+**/node_modules
+**/*.pem

@@ -1,0 +1,61 @@
+services:
+  api:
+    image: ${API_IMAGE:?Set the API image digest}
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "8000"
+      WEB_ORIGIN: https://eventbooking.gopalchoudhary.dev
+      DATABASE_URL: ${DATABASE_URL_POOLED:?Set the pooled Neon URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set the signing key}
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8000/api/health').then(r => process.exit(r.ok ? 0 : 1))"
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  migrate:
+    profiles: [release]
+    image: ${API_IMAGE:?Set the API image digest}
+    environment:
+      KATA_MIGRATION_URL: ${DATABASE_URL:?Set the direct Neon URL}
+      DATABASE_URL_POOLED: ${DATABASE_URL_POOLED:?Set the pooled Neon URL}
+    working_dir: /workspace/packages/db
+    command:
+      - sh
+      - -ec
+      - |
+        node --input-type=module -e '
+          import { checkNeonTarget } from "../../apps/api/scripts/neon-target.ts";
+          if (!checkNeonTarget(process.env.KATA_MIGRATION_URL, process.env.DATABASE_URL_POOLED)) {
+            console.error("Check the direct and pooled Neon URLs before migration.");
+            process.exit(1);
+          }'
+        exec node node_modules/prisma/build/index.js migrate deploy
+
+  traefik:
+    image: traefik:v3.6
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    command:
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --providers.file.filename=/etc/traefik/routes.yaml
+      - --certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL:?Set the certificate contact}
+      - --certificatesresolvers.letsencrypt.acme.storage=/certificates/acme.json
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+    volumes:
+      - ./routes.yaml:/etc/traefik/routes.yaml:ro
+      - certificates:/certificates
+
+volumes:
+  certificates:
