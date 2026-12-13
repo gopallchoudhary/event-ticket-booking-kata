@@ -7,8 +7,8 @@ Inspect status, staged and unstaged diffs before every commit. Use scoped Conven
 ## 1. First application test and CI activation (ENV-01, VERIFY-06)
 
 - [x] 1.1 RED. Expose the existing `createEnv` without changing validation. Add only the `PORT=65536` rejection test in `apps/api/src/env.test.ts`. Run `pnpm test:unit` with a valid ambient environment. Confirm the call returns instead of throwing. In this same RED commit, require `pnpm test:coverage` before database setup in CI, update the pending list and verify the command fails on that same assertion. Commit before adding the bound.
-- [ ] 1.2 GREEN. Add only the upper bound. Run `pnpm test:unit` and `pnpm test:coverage`, confirm both pass and inspect fresh backend unit line, branch and function results before committing.
-- [ ] 1.3 Document the active CI check and remaining suites in the README. Verify the workflow still fails on empty discovery by running its coverage command in an isolated copy without the test. Confirm the normal checkout passes without database credentials or a running database.
+- [x] 1.2 GREEN. Add only the upper bound. Run `pnpm test:unit` and `pnpm test:coverage`, confirm both pass and inspect fresh backend unit line, branch and function results before committing.
+- [x] 1.3 Document the active CI check and remaining suites in the README. Verify the workflow still fails on empty discovery by running its coverage command in an isolated copy without the test. Confirm the normal checkout passes without database credentials or a running database.
 
 ## 2. Port syntax and import isolation (ENV-01, ENV-03)
 

@@ -35,7 +35,7 @@ Run these commands from the root. The first four are read-only with respect to s
 
 ## Tests
 
-Run from the root. Each explicit command exits unsuccessfully if no tests match or a test fails. At the foundation checkpoint there are no committed application tests.
+Run from the root. Each explicit command exits unsuccessfully if no tests match or a test fails. The backend unit suite is active.
 
 | Command                 | Discovery and prerequisites                                                                                                                                                         |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -86,7 +86,7 @@ PostgreSQL uses the supplied password during first initialization. Editing an en
 
 [Verify workspace](.github/workflows/verify.yml) runs on pushes and pull requests. It installs locked dependencies, checks formatting, lint and types, builds both apps and verifies the test database name on a fresh runner.
 
-Enable each suite as a required workflow step with its first real test. Start with unit tests and coverage in the environment validation RED commit. Add integration checks after test database migration, component checks with the first UI tests and Playwright when the local journeys exist. A failed step fails that revision. The next revision gets its own result, preserving the earlier failure.
+Before database setup, the required `pnpm test:coverage` step runs the full backend unit suite with V8. A failed assertion or empty suite fails that revision. Integration, component and browser checks remain pending until their first real tests.
 
 ## My AI Usage
 
