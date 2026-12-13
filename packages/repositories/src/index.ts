@@ -14,3 +14,5 @@ export class PrismaDatabaseProbe implements DatabaseProbe {
 export * from "./auth";
 export * from "./events";
 export * from "./tx";
+
+export * from "./bookings";
