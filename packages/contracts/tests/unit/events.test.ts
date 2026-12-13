@@ -119,6 +119,17 @@ it("validates add-seats quantities and UUID route parameters", () => {
   expect(eventIdParam.safeParse({ id: "not-a-uuid" }).success).toBe(false);
 });
 
+it("validates the name filter by Unicode code points", () => {
+  const value = "🎷".repeat(160);
+  expect(eventListQuery.parse({ name: ` ${value} `, q: " " })).toEqual({
+    name: value,
+    includePast: false,
+  });
+  for (const name of [" ", value + "x", "a\0b", ["a", "b"]]) {
+    expect(eventListQuery.safeParse({ name }).success).toBe(false);
+  }
+});
+
 it("validates event list query filters and public event DTO envelopes", () => {
   expect(eventListQuery.parse({})).toEqual({ includePast: false });
   expect(
