@@ -58,3 +58,7 @@ it.each(["development", "test", "production"])(
 it.each(["", " test", "Test", "staging"])("rejects mode %j", (NODE_ENV) => {
   expect(() => createEnv({ NODE_ENV })).toThrow();
 });
+
+it("defaults to development independently of the test process", () => {
+  expect(createEnv({})).toMatchObject({ NODE_ENV: "development" });
+});
