@@ -388,3 +388,41 @@ it("provisions one administrator and never overwrites a user", async () => {
     ).toMatchObject({ role: "USER", passwordHash: admin.passwordHash });
   });
 }, 10000);
+const refresh = (api: ReturnType<typeof appFor>, cookie: string) =>
+  post(api, "refresh").set("Cookie", cookie);
+const refreshOnly = (cookie: string) => cookie.split("; ")[1]!;
+it(
+  "rotates once without extending expiry or overwriting winner cookies",
+  () =>
+    signed(async (api, db, user, a, b) => {
+      const getRows = () =>
+        db.session.findMany({
+          where: { userId: user },
+          orderBy: { id: "asc" },
+        });
+      const before = await getRows();
+      const result = await refresh(api, refreshOnly(a));
+      expect(result.status).toBe(200);
+      expect(result.body.id).toBe(user);
+      expect(jar(result)).not.toBe(a);
+      const after = await getRows();
+      expect(after.map((r) => r.expiresAt)).toEqual(
+        before.map((r) => r.expiresAt),
+      );
+      expect(
+        after.filter(
+          (r, i) => r.refreshTokenHash !== before[i]?.refreshTokenHash,
+        ),
+      ).toHaveLength(1);
+      for (const bad of [a, "", "refresh_token=bad"]) {
+        const failure = await refresh(api, bad);
+        expect(failure.status).toBe(401);
+        expect(failure.body.error.code).toBe("INVALID_REFRESH");
+        expect(jar(failure)).toBe("");
+      }
+      expect((await me(api, jar(result))).status).toBe(200);
+      expect((await refresh(api, jar(result))).status).toBe(200);
+      expect((await me(api, b)).status).toBe(200);
+    }),
+  15000,
+);
