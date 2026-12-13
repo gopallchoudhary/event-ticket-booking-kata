@@ -616,6 +616,8 @@ components:
                     EVENT_CODE_TAKEN,
                     EVENT_ALREADY_STARTED,
                     EVENT_HAS_CONFIRMED_BOOKINGS,
+                    INSUFFICIENT_SEATS,
+                    IDEMPOTENCY_CONFLICT,
                   ],
               }
             message: { type: string, minLength: 1 }

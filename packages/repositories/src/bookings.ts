@@ -86,7 +86,7 @@ export class PrismaBookings implements BookingRepository {
       if (!(error instanceof DuplicateKey)) throw error;
       // The losing transaction must roll back its deduction before reading the winner.
       const winner = await this.write((tx) => existing(tx, input));
-      if (!winner) throw Error("Missing key owner");
+      if (!winner) throw Error("Missing key owner", { cause: error });
       return winner;
     }
   }

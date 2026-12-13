@@ -15,7 +15,7 @@ export function createBookingRoutes(
   controller: BookingController | undefined,
   origin?: string,
   sessions?: SessionService,
-) {
+): Router {
   const router = Router();
   const path = "/:id/book";
   if (!controller || !origin || !sessions) {
