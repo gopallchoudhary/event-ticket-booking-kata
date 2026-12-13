@@ -108,6 +108,7 @@ export const eventListQuery = z
       .transform((value) => (value.length > 0 ? value : undefined))
       .optional(),
     name: eventName.optional(),
+    venue: eventVenue.optional(),
     category: eventCategory.optional(),
     from: isoDateTime.optional(),
     to: isoDateTime.optional(),
