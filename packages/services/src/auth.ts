@@ -65,11 +65,13 @@ export type Replacement = {
   issue: (sub: string, sid: string, now: number, end: number) => Pair;
 };
 export type Renewal = { user: User; pair: Pair };
+export type RotationResult =
+  ({ status: "rotated" } & Renewal) | { status: "reused" | "invalid" };
 export interface SessionRepository {
   revoke(
     proof: { sub: string; sid: string } | { hash: string },
   ): Promise<boolean>;
-  rotate(hash: string, next: Replacement): Promise<Renewal | null>;
+  rotate(hash: string, next: Replacement): Promise<RotationResult>;
   active(sub: string, sid: string): Promise<User | null>;
   start(user: User, tokens: Issuer): Promise<Pair>;
 }
@@ -91,12 +93,12 @@ export class Sessions implements SessionService {
     const hash = this.tokens.digest(refresh);
     return hash ? this.repo.revoke({ hash }) : false;
   }
-  async refresh(value: unknown) {
+  async refresh(value: unknown): Promise<Renewal> {
     const hash = this.tokens.digest(value);
-    const result =
-      hash && (await this.repo.rotate(hash, this.tokens.replacement()));
-    if (!result) throw new AuthFailure("INVALID_REFRESH");
-    return result;
+    if (!hash) throw new AuthFailure("INVALID_REFRESH");
+    const result = await this.repo.rotate(hash, this.tokens.replacement());
+    if (result.status !== "rotated") throw new AuthFailure("INVALID_REFRESH");
+    return { user: result.user, pair: result.pair };
   }
   async identify(value: unknown) {
     const identity = this.tokens.read(value);

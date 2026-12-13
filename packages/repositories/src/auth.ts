@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   type Replacement,
+  type RotationResult,
   type Issuer,
   type SessionRepository,
   AuthFailure,
@@ -52,7 +53,7 @@ export class PrismaSessions implements SessionRepository {
       return rows.length === 1;
     });
   }
-  rotate(hash: string, next: Replacement) {
+  rotate(hash: string, next: Replacement): Promise<RotationResult> {
     return this.write(async (tx) => {
       // Recheck expiry in a fresh statement after waiting for the session lock.
       await tx.$queryRaw`SELECT id FROM sessions WHERE "refreshTokenHash"=${hash} FOR UPDATE`;
@@ -65,10 +66,14 @@ AND s."revokedAt" IS NULL AND s."expiresAt">clock_timestamp()
 RETURNING u.id,u.name,u.email,u.role::text,s.id AS sid,
 floor(extract(epoch FROM clock_timestamp()))::int AS now,
 floor(extract(epoch FROM s."expiresAt"))::int AS "end"`;
-      if (!row) return null;
+      if (!row) return { status: "invalid" };
       const { sid, now, end, ...user } = row;
       if (now >= end) throw new AuthFailure("INVALID_REFRESH");
-      return { user, pair: next.issue(user.id, sid, now, end) };
+      return {
+        status: "rotated",
+        user,
+        pair: next.issue(user.id, sid, now, end),
+      };
     });
   }
   active(sub: string, sid: string) {
