@@ -148,9 +148,14 @@ it("serializes concurrent normalized registrations", async () => {
 }, 10000);
 import express from "express";
 import { cookies } from "../../src/cookies";
-it.each([false, true])(
+it.each([
+  [false, 604800, 900],
+  [true, 604800, 900],
+  [false, 60, 60],
+  [true, 60, 60],
+] as const)(
   "scopes http-only cookies with secure=%s",
-  async (secure) => {
+  async (secure, end, lifetime) => {
     const app = express();
     app.get("/", (_, res) => {
       cookies(res, secure, {
@@ -158,7 +163,7 @@ it.each([false, true])(
         refresh: "b",
         hash: "private",
         now: 0,
-        end: 60,
+        end,
       });
       res.end();
     });
@@ -166,8 +171,8 @@ it.each([false, true])(
     const values = r.headers["set-cookie"];
     expect(values).toHaveLength(2);
     for (const [i, prefix] of [
-      "access_token=a; Max-Age=60; Path=/api;",
-      "refresh_token=b; Max-Age=60; Path=/api/auth;",
+      `access_token=a; Max-Age=${lifetime}; Path=/api;`,
+      `refresh_token=b; Max-Age=${end}; Path=/api/auth;`,
     ].entries()) {
       const cookie = values?.[i];
       expect(cookie).toContain(prefix);

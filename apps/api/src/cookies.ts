@@ -5,7 +5,7 @@ export function cookies(res: Response, secure: boolean, pair: Pair) {
   res.cookie("access_token", pair.access, {
     ...shared,
     path: "/api",
-    maxAge: 900000,
+    maxAge: Math.min(pair.end - pair.now, 900) * 1000,
   });
   res.cookie("refresh_token", pair.refresh, {
     ...shared,

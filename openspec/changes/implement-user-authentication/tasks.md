@@ -47,7 +47,7 @@ For each missing behavior within each task, write one focused test, run it and c
 
 ## 6. Rotation and revocation (AUTH-05–06, AUTH-08–11)
 
-- [ ] 6.1 Drive refresh policy using fake ports and a clock. Verify access expiry permits refresh, a short remaining lifetime caps both credentials and rotation never extends the session.
+- [x] 6.1 Drive refresh policy using fake ports and a clock. Verify access expiry permits refresh, a short remaining lifetime caps both credentials and rotation never extends the session.
 - [ ] 6.2 Test conditional replacement against PostgreSQL with unknown, stale, revoked and expired digests. Hold a lock past expiry and verify rejection after acquisition. Inject failure before commit and verify the old digest remains usable.
 - [ ] 6.3 Exercise POST refresh through Supertest. Verify replacement cookies and user response, unchanged session identity, 401 INVALID_REFRESH on replay, no Set-Cookie on failure and usability of the winning pair.
 - [ ] 6.4 Observe two overlapping refresh attempts with independent connections, a blocking transaction and a bounded observer. Verify one 200, one 401, one replacement hash and an unaffected second session.

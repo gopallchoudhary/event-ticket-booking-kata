@@ -40,7 +40,7 @@ export class Tokens {
   issue(sub: string, sid: string, now: number, end: number) {
     const refresh = this.random();
     const access = jwt.sign(
-      { sub, sid, iat: now, exp: now + 900, purpose: "access" },
+      { sub, sid, iat: now, exp: Math.min(end, now + 900), purpose: "access" },
       Buffer.from(this.secret, "hex"),
       {
         algorithm: "HS256",
