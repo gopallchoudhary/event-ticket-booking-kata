@@ -1,6 +1,6 @@
 # Event Ticket Booking System
 
-This Incubyte kata starts with a strict TypeScript workspace for an Express API and a React SPA. The current scaffold starts both apps. Booking features are still pending.
+This Incubyte kata starts with a strict TypeScript workspace for an Express API and a React SPA. The current scaffold starts both apps. The API supports ticket booking. Booking history, cancellation and the booking UI are pending.
 
 ## Local setup
 
@@ -140,7 +140,7 @@ After starting the corresponding Compose project run `pnpm db:migrate:dev` or `p
 
 Integration fixtures verify the authenticated test identity inside each transaction. Most roll back. Committed fixture groups reserve a random UUID shared by their rows and delete only that ID, children first, in teardown. Never reset shared tables. Interrupted processes can leave fixtures behind.
 
-Users own sessions and bookings. Events retain booking history through restrictive foreign keys. The migrations enforce normalized email and event code uniqueness, exact per-user retry keys, valid statuses, seat bounds and exact numeric prices with at most two fractional digits. They also maintain update timestamps. Future booking transactions must coordinate inventory and confirmed quantities. These row checks alone cannot enforce that aggregate.
+Users own sessions and bookings. Events retain booking history through restrictive foreign keys. The migrations enforce normalized email and event code uniqueness, exact per-user retry keys, valid statuses, seat bounds and exact numeric prices with at most two fractional digits. They also maintain update timestamps. Booking transactions coordinate inventory and confirmed quantities. These row checks alone cannot enforce that aggregate.
 
 ## Authentication setup
 
@@ -185,3 +185,36 @@ Both time and current ticket price ranges include their endpoints. Either bound 
 A booking locks one event in PostgreSQL at Read Committed. After any wait, the conditional seat deduction samples database time at millisecond precision. The event must start strictly later. The same instant becomes `bookedAt`. The locked price and exact total are recorded with the deduction in one transaction. An abort undoes both.
 
 Only confirmed deadlocks and serialization aborts get one automatic retry in a new transaction. Timeouts and uncertain commit responses require a client retry with the same key. A committed booking remains bound to its owner and key even after cancellation.
+
+### Book tickets
+
+After login, send the access cookie and configured Origin. Both USER and ADMIN book for themselves. Generate a unique key for each intention (1–128 visible ASCII characters excluding commas). This example assumes the listed event exists.
+
+```http
+POST /api/events/b10afbdd-c805-400d-923b-072723ca7031/book
+Origin: http://localhost:5173
+Cookie: access_token=<access cookie from login>
+Content-Type: application/json
+X-CSRF-Protection: 1
+Idempotency-Key: 48d4d6b1-1352-4354-9103-369a01705ef6
+
+{"tickets":2}
+```
+
+A new booking returns 201. Example response for a 19.99 ticket
+
+```json
+{
+  "id": "93061dd4-dc50-4b6e-9afa-a324291d0401",
+  "eventId": "b10afbdd-c805-400d-923b-072723ca7031",
+  "userId": "4bb0bf85-cabf-4545-a586-3a6adcb24415",
+  "tickets": 2,
+  "ticketUnitPrice": "19.99",
+  "totalPrice": "39.98",
+  "status": "CONFIRMED",
+  "bookedAt": "2026-12-13T08:00:00.000Z",
+  "cancelledAt": null
+}
+```
+
+Repeating this request returns 200 with the current status and original price snapshot, even after sellout or start. Changing the event or quantity on that key returns 409 IDEMPOTENCY_CONFLICT. A rejected request with no committed booking consumes no key. Insufficient seats or an event already started returns 409. Missing or deleted events return 404. Invalid fields or a missing key return 400, for example `{"error":{"code":"VALIDATION_ERROR","message":"Invalid booking key."}}`. See the OpenAPI operation for authentication and availability errors.

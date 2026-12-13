@@ -3,7 +3,7 @@ info:
   title: Ticket API operations
   description: |
     Mutating POST, PATCH, and DELETE requests require the configured Origin and X-CSRF-Protection set to 1.
-    Credentialed OPTIONS preflight permits configured methods, Content-Type, and X-CSRF-Protection for that origin.
+    Credentialed OPTIONS preflight permits configured methods, Content-Type, and X-CSRF-Protection for that origin. Event requests also permit Idempotency-Key.
     Authentication responses and authenticated event mutations use Cache-Control no-store.
   version: 1.0.0
 paths:
@@ -115,6 +115,61 @@ paths:
   /api/events/search:
     get: *catalogRead
 
+  /api/events/{id}/book:
+    post:
+      summary: Confirm tickets for the authenticated USER or ADMIN
+      description: Retry with the same case-sensitive key, event and quantity. Responses use Cache-Control no-store.
+      security: [{ Access: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { in: header, name: Origin, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Protection,
+            required: true,
+            schema: { type: string, enum: ["1"] },
+          }
+        - $ref: "#/components/parameters/BookingKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BookingInput" }
+            example: { tickets: 2 }
+      responses:
+        "201":
+          description: Confirmed and committed
+          content: &bookingContent
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "200":
+          description: Existing booking with current status and original amounts
+          content: *bookingContent
+        "400":
+          description: VALIDATION_ERROR or INVALID_JSON
+          content: &bookingError
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+        "401": { description: UNAUTHENTICATED, content: *bookingError }
+        "403": { description: CSRF_REJECTED, content: *bookingError }
+        "404": { description: EVENT_NOT_FOUND, content: *bookingError }
+        "409":
+          {
+            description: "INSUFFICIENT_SEATS, EVENT_ALREADY_STARTED or IDEMPOTENCY_CONFLICT",
+            content: *bookingError,
+          }
+        "415": { description: UNSUPPORTED_MEDIA_TYPE, content: *bookingError }
+        "500": { description: INTERNAL_ERROR, content: *bookingError }
+        "503":
+          {
+            description: AUTH_UNAVAILABLE or EVENTS_UNAVAILABLE,
+            content: *bookingError,
+          }
   /api/events/{id}:
     get:
       security: []
