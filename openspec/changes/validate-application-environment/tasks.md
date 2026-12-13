@@ -26,7 +26,7 @@ Inspect status, staged and unstaged diffs before every commit. Use scoped Conven
 
 - [x] 4.1 Exercise the runtime loader with controlled file reads and real parsing. Verify development reads only the API package's `.env`, ignores file mode overrides and unrelated keys, and uses 8000 when that file is absent.
 - [x] 4.2 Drive test-mode selection with conflicting files. Verify only `.env.test` contributes settings and a missing test file never causes a development read. Prove production and invalid modes perform zero file reads.
-- [ ] 4.3 Test process precedence over file values, including empty and malformed overrides. Verify a rejected override cannot fall back. Simulate an access error separately and verify a safe source-specific failure instead of treating it as an absent file.
+- [x] 4.3 Test process precedence over file values, including empty and malformed overrides. Verify a rejected override cannot fall back. Simulate an access error separately and verify a safe source-specific failure instead of treating it as an absent file.
 - [ ] 4.4 Review the installed Turbo guidance and check the root development task with explicit process settings. Forward only the two settings to API development as needed. Verify its task configuration preserves strict filtering, disables caching and stays persistent. Document file locations and precedence in the README and check that examples contain no real credentials.
 
 ## 5. Start only after validation (ENV-04 through ENV-06)
