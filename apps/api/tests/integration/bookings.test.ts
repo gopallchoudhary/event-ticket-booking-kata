@@ -68,3 +68,49 @@ it("restricts booking references, status, quantity and cancellation time", async
       });
   });
 });
+import { invalidPrices } from "./fixtures";
+it("enforces exact snapshot amounts and preserves history", () =>
+  transaction(async (c) => {
+    const user = await addUser(c),
+      event = await addEvent(c),
+      row = booking(user, event);
+    await c.query(bookingSql, row);
+    for (const field of ["ticketUnitPrice", "totalPrice"])
+      for (const price of invalidPrices) {
+        await rejects(
+          c,
+          `UPDATE bookings SET "${field}"=$1 WHERE id=$2`,
+          [price, row[0]],
+          "23514",
+        );
+      }
+    await rejects(
+      c,
+      'UPDATE bookings SET "totalPrice"=59.98 WHERE id=$1',
+      [row[0]],
+      "23514",
+    );
+    await c.query(
+      `UPDATE bookings SET status='CANCELLED',"cancelledAt"=now() WHERE id=$1`,
+      [row[0]],
+    );
+    await c.query(
+      'UPDATE events SET "ticketPrice"=25,"deletedAt"=now() WHERE id=$1',
+      [event],
+    );
+    expect(
+      (
+        await c.query(
+          'SELECT "ticketUnitPrice","totalPrice",tickets,status FROM bookings WHERE "userId"=$1 AND "eventId"=$2',
+          [user, event],
+        )
+      ).rows,
+    ).toEqual([
+      {
+        ticketUnitPrice: "19.99",
+        totalPrice: "59.97",
+        tickets: 3,
+        status: "CANCELLED",
+      },
+    ]);
+  }));
