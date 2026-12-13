@@ -7,6 +7,12 @@ export interface Availability {
 export class AvailabilityService implements Availability {
   constructor(private readonly probe?: DatabaseProbe) {}
   async ready() {
-    return !!this.probe;
+    if (!this.probe) return false;
+    try {
+      await this.probe.check();
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
