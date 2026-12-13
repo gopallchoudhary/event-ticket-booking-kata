@@ -41,3 +41,11 @@ it("never reads files for production or invalid modes", () => {
   expect(() => loadEnv({ NODE_ENV: "other" })).toThrow(/NODE_ENV/);
   expect(readFileSync).not.toHaveBeenCalled();
 });
+
+it("gives the process port precedence even when invalid", () => {
+  readFileSync.mockReturnValue("PORT=8123");
+  expect(loadEnv({ PORT: "8124" }).PORT).toBe(8124);
+  for (const PORT of ["", "invalid"]) {
+    expect(() => loadEnv({ PORT })).toThrow(/PORT/);
+  }
+});
