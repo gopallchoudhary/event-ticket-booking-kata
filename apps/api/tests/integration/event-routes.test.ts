@@ -45,6 +45,10 @@ it("returns 503 EVENTS_UNAVAILABLE on catalog reads when storage is absent", asy
     },
   });
 
+  const search = await api.get("/api/events/search");
+  expect(search.status).toBe(503);
+  expect(search.body).toEqual(listRes.body);
+
   const detailRes = await api.get(`/api/events/${id()}`);
   expect(detailRes.status).toBe(503);
   expect(detailRes.body.error.code).toBe("EVENTS_UNAVAILABLE");
@@ -130,6 +134,66 @@ it("serves public active event catalog filtering and single-event lookup without
   } finally {
     await db.$disconnect();
     await cleanupEvents(createdIds);
+  }
+});
+
+const catalogPaths = ["/api/events", "/api/events/search"];
+
+it("keeps sold-out events, tie order and visibility consistent across catalog paths", async () => {
+  const db = createClient(testUrl);
+  const prefix = id();
+  const first = id(),
+    second = id(),
+    past = id(),
+    hidden = id();
+  const ids = [first, second, past, hidden];
+  try {
+    await transaction(async (c) => {
+      await verify(c);
+      await c.query(
+        `INSERT INTO events(id,"eventCode",name,venue,category,"dateTime","ticketPrice","totalSeats","seatsAvailable","deletedAt")
+ SELECT item, item::text,$2,'Hall','CONCERT',
+ CASE WHEN item=$3 THEN now() ELSE now()+interval '1 day' END,
+ 10,1,CASE WHEN item=$4 THEN 0 ELSE 1 END,
+ CASE WHEN item=$5 THEN now() END
+ FROM unnest($1::uuid[]) AS item`,
+        [ids, prefix, past, first, hidden],
+      );
+    }, true);
+    const api = request(createApp(undefined, undefined, db));
+    const before = await db.event.findMany({
+      where: { id: { in: ids } },
+      orderBy: { id: "asc" },
+    });
+    for (const path of catalogPaths) {
+      const empty = await api
+        .get(path)
+        .query({ q: prefix + "-absent" })
+        .expect(200);
+      expect(empty.body).toEqual({ events: [] });
+      for (const includePast of [false, true]) {
+        const res = await api
+          .get(path)
+          .query({ q: prefix, includePast })
+          .expect(200);
+        const ordered = [first, second].sort();
+        expect(res.body.events.map((e: { id: string }) => e.id)).toEqual(
+          includePast ? [past, ...ordered] : ordered,
+        );
+        expect(res.body.events).toContainEqual(
+          expect.objectContaining({ id: first, seatsAvailable: 0 }),
+        );
+      }
+    }
+    expect(
+      await db.event.findMany({
+        where: { id: { in: ids } },
+        orderBy: { id: "asc" },
+      }),
+    ).toEqual(before);
+  } finally {
+    await db.$disconnect();
+    await cleanupEvents(ids);
   }
 });
 
