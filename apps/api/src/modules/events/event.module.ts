@@ -1,3 +1,4 @@
+import { createBookingRoutes } from "../bookings/booking.routes";
 import type { DatabaseClient } from "@repo/db";
 import { PrismaEvents } from "@repo/repositories";
 import { EventsManagement } from "@repo/services";
@@ -23,6 +24,9 @@ export function createEventsModule(
     );
   }
 
+  const sessions =
+    auth && db ? createSessionsService(auth.secret, db) : undefined;
+  router.use(createBookingRoutes(Boolean(db), auth?.origin, sessions));
   if (!db) {
     router.use(createEventRoutes());
     return router;
@@ -31,7 +35,7 @@ export function createEventsModule(
   const controller = new EventController(
     new EventsManagement(new PrismaEvents(db, createDbWrite(db))),
   );
-  const sessions = auth ? createSessionsService(auth.secret, db) : undefined;
+
   router.use(createEventRoutes(controller, auth, sessions));
   return router;
 }

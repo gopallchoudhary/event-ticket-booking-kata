@@ -17,6 +17,7 @@ export function createApiRouter(
   const router = Router();
   router.use("/auth", noStoreAuthHeaders);
   if (auth) router.use("/auth", createAuthCors(auth.origin));
+  router.post("/events/:id/book", noStoreAuthHeaders);
   router.use(express.json());
   router.use(createOperationsModule(availability));
   router.use("/auth", createAuthModule(auth, db));
