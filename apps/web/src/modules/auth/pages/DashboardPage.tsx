@@ -8,10 +8,12 @@ import { buttonVariants } from "../../../components/ui/styles";
 import type { AuthApi } from "../auth.api";
 import { useLogoutMutation, useSessionQuery } from "../auth.queries";
 import type { SessionCoordinator } from "../session-coordinator";
+import type { BookingsApi } from "../../bookings/bookings.api";
 
 export type DashboardPageProps = {
   api: AuthApi;
   coordinator: SessionCoordinator;
+  bookingsApi?: BookingsApi;
 };
 
 /** Authenticated dashboard preserving session controls and DESIGN.md surface hierarchy. */
