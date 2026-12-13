@@ -108,7 +108,7 @@ describe("EventDetailPage", () => {
     expect(screen.getByText("14 / 200 seats left")).toBeInTheDocument();
     expect(view.container.querySelectorAll("img")).toHaveLength(0);
 
-    const cta = screen.getByRole("link", {
+    const cta = await screen.findByRole("link", {
       name: /sign in to reserve tickets/i,
     });
     expect(cta).toHaveAttribute("href", "/login");
@@ -140,8 +140,9 @@ describe("EventDetailPage", () => {
 
     renderDetail(`/events/${activeEvent.id}`, signedInUser);
     expect(
-      await screen.findByText(/signed in as alice@example\.com/i),
+      await screen.findByText(/eligible for booking/i),
     ).toBeInTheDocument();
+    expect(screen.getByText("alice@example.com")).toBeInTheDocument();
   });
 
   it("rejects malformed UUIDs without calling the API and handles 404 and retryable 503 states", async () => {
