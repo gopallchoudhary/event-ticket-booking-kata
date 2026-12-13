@@ -49,3 +49,12 @@ it("gives the process port precedence even when invalid", () => {
     expect(() => loadEnv({ PORT })).toThrow(/PORT/);
   }
 });
+
+it("reports an unreadable file without disclosing its contents", () => {
+  readFileSync.mockImplementation(() => {
+    throw Object.assign(new Error("private-marker"), { code: "EACCES" });
+  });
+  expect(() => loadEnv({ NODE_ENV: "test" })).toThrow(
+    new Error("Cannot read API settings from .env.test"),
+  );
+});
