@@ -158,6 +158,24 @@ it("limits literal name searches to the name field", async () => {
   });
 });
 
+it("intersects literal venue with name, category and general search", async () => {
+  await withSearchEvents(async (store, q, ids) => {
+    const rows = await store.list({
+      q,
+      venue: "a_b!",
+      name: "live",
+      category: "CONCERT",
+    });
+    expect(rows.map((row) => row.id)).toEqual([ids[0]]);
+    expect(
+      (await store.list({ q, venue: "100% LIVE" })).map((row) => row.id),
+    ).toEqual([ids[2]]);
+    expect(
+      await store.list({ q, venue: "a_b!", name: "live", category: "THEATRE" }),
+    ).toEqual([]);
+  });
+});
+
 it("lists only active upcoming events unless includePast=true, escapes search wildcards, and sorts deterministically", async () => {
   const db = createClient(testUrl);
   const createdIds: string[] = [];
