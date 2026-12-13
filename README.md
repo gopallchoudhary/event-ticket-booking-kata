@@ -149,3 +149,5 @@ POST /api/auth/register with JSON name, email and password (8 Unicode characters
 POST /api/auth/login with email and password. A successful login returns the profile and sets host-only HttpOnly SameSite=Lax cookies access_token (/api, 15 minutes) and refresh_token (/api/auth, seven days). HTTPS uses Secure. Use the same site for the API and web origin. Invalid credentials return 401.
 
 GET /api/auth/me requires the access cookie. It returns the current profile and role. Protected routes check session validity on every request. Missing access returns 401 and insufficient privileges return 403.
+
+For a local administrator start and migrate the development database. In a private development process supply ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD and run `pnpm db:seed:admin`. Clear those variables afterward. The command verifies the local database, role and schema and refuses existing accounts. Never put operator credentials in command arguments, Vite or version control.
