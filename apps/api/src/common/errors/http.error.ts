@@ -64,6 +64,14 @@ export function mapEventFailure(error: unknown) {
 }
 
 export function isStorageUnavailable(error: unknown): boolean {
+  // pg-pool emits plain errors without a code on connection and queue timeouts.
+  if (
+    error instanceof Error &&
+    (error.message === "Connection terminated due to connection timeout" ||
+      error.message === "timeout exceeded when trying to connect")
+  ) {
+    return true;
+  }
   const failure = storageFailureSchema.safeParse(error);
   if (!failure.success) return false;
   return (
