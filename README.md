@@ -222,3 +222,5 @@ Repeating this request returns 200 with the current status and original price sn
 ## My bookings
 
 Send the access cookie with `GET /api/bookings/me` without query parameters. An empty history returns `{"bookings":[]}`. Results include only your bookings, newest first, then descending booking ID. Each includes original prices, the current event summary and a read-time `canCancel` hint. A 503 indicates unavailable history.
+
+Cancellation locks the event before the booking and checks the latest start after both waits. At or after that start cancellation is too late. A successful request restores the entire quantity in the same transaction. A repeat keeps the original cancellation time.

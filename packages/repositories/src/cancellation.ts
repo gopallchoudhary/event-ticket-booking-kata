@@ -12,11 +12,16 @@ export class PrismaCancellations implements CancellationRepository {
       if (!link) throw new BookingFailure("BOOKING_NOT_FOUND");
       const { eventId } = link;
       // All inventory writers serialize on the event before touching a booking.
-      await tx.$queryRaw`SELECT id FROM events WHERE id=${eventId}::uuid FOR UPDATE`;
+      const [event] = await tx.$queryRaw<
+        { deletedAt: Date | null }[]
+      >`SELECT "deletedAt" FROM events WHERE id=${eventId}::uuid FOR UPDATE`;
       const [locked] = await tx.$queryRaw<{ status: string }[]>`
  SELECT status::text FROM bookings
  WHERE id=${id}::uuid AND "eventId"=${eventId}::uuid AND "userId"=${owner}::uuid FOR UPDATE`;
       if (!locked) throw new BookingFailure("BOOKING_NOT_FOUND");
+      if (locked.status === "CANCELLED")
+        throw new BookingFailure("BOOKING_ALREADY_CANCELLED");
+      if (!event || event.deletedAt) throw Error("Inconsistent booking event");
       // The decision clock must be sampled after BOTH waits.
       const [changed] = await tx.$queryRaw<Stored[]>`
  WITH instant AS MATERIALIZED (SELECT date_trunc('milliseconds',clock_timestamp()) AS at)

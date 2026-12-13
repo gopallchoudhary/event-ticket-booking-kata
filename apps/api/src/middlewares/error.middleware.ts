@@ -9,6 +9,7 @@ import {
 import { sendApiError } from "../common/utils/api-response";
 
 const bookingErrors: Record<BookingFailure["code"], [number, string]> = {
+  BOOKING_ALREADY_CANCELLED: [409, "Booking already cancelled."],
   BOOKING_NOT_FOUND: [404, "Booking not found."],
   EVENT_NOT_FOUND: [404, "Event not found."],
   EVENT_ALREADY_STARTED: [409, "This event has started."],
