@@ -22,7 +22,14 @@ export class Authentication implements AuthService {
     private readonly passwords: Passwords,
   ) {}
   async verify(data: Omit<Registration, "name">) {
-    return null;
+    const user = await this.users.find(data.email);
+    const valid = await this.passwords.compare(
+      data.password,
+      user?.passwordHash ??
+        "$2b$12$LqcoxwAjYInUCD/.V8ASTeulDIJG9EduKWwBPe5Q/kT/e3/tcO0GW",
+    );
+    if (!user || !valid) throw new AuthFailure("INVALID_CREDENTIALS");
+    return { id: user.id, name: user.name, email: user.email, role: user.role };
   }
   async register(data: Registration): Promise<User> {
     const { name, email, password } = data;

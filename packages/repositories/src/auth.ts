@@ -3,7 +3,10 @@ import type { DatabaseClient } from "@repo/db";
 export class PrismaUsers implements UserRepository {
   constructor(private readonly db: Pick<DatabaseClient, "$queryRaw">) {}
   async find(email: string) {
-    return null;
+    const [user] = await this.db.$queryRaw<
+      (User & { passwordHash: string })[]
+    >`SELECT id,name,email,role::text,"passwordHash" FROM users WHERE lower(btrim(email))=lower(btrim(${email}))`;
+    return user ?? null;
   }
   async create(data: Omit<User, "id"> & { passwordHash: string }) {
     const [user] = await this.db.$queryRaw<
