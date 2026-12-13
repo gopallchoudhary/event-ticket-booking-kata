@@ -1,5 +1,2 @@
-export const passwords = {
-  async hash(value: string) {
-    return "unimplemented";
-  },
-};
+import bcrypt from "bcrypt";
+export const passwords = { hash: (value: string) => bcrypt.hash(value, 12) };

@@ -20,6 +20,12 @@ export class Authentication implements AuthService {
     private readonly passwords: Passwords,
   ) {}
   async register(data: Registration): Promise<User> {
-    return { ...data, id: "", role: "USER" };
+    const { name, email, password } = data;
+    return this.users.create({
+      name,
+      email,
+      passwordHash: await this.passwords.hash(password),
+      role: "USER",
+    });
   }
 }
