@@ -144,3 +144,33 @@ it("prioritizes repeats over deletion and rejects late first attempts", () =>
     ).rejects.toMatchObject({ code: "EVENT_ALREADY_STARTED" });
     await inventory(db, other, 2, 1);
   }));
+
+it("rolls back status when inventory restoration violates the real constraint", () =>
+  trial(async ({ input, db, book }) => {
+    const { booking } = await book();
+    const repo = new PrismaCancellations((work) =>
+      createDbWrite(
+        db,
+        "booking",
+      )(async (tx) => {
+        await tx.$queryRaw`UPDATE events SET "seatsAvailable"="totalSeats" WHERE id=${input.eventId}::uuid RETURNING id`;
+        return work(tx);
+      }),
+    );
+    await expect(
+      repo.cancelOwned(input.userId, booking.id),
+    ).rejects.toMatchObject({
+      meta: {
+        driverAdapterError: {
+          cause: {
+            originalCode: "23514",
+            originalMessage: expect.stringContaining("valid_inventory"),
+          },
+        },
+      },
+    });
+    expect((await book()).booking).toEqual(booking);
+    await inventory(db, input.eventId, 2, 1);
+    await cancellations(db).cancelOwned(input.userId, booking.id);
+    await inventory(db, input.eventId, 4, 0);
+  }));
