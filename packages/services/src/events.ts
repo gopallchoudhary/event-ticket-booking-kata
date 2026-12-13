@@ -1,9 +1,5 @@
 export type EventCategory =
-  | "CONCERT"
-  | "CONFERENCE"
-  | "SPORTS"
-  | "THEATRE"
-  | "OTHER";
+  "CONCERT" | "CONFERENCE" | "SPORTS" | "THEATRE" | "OTHER";
 
 export type EventRecord = {
   id: string;
@@ -79,21 +75,32 @@ export class EventsManagement implements EventService {
   constructor(
     private readonly repo: EventRepository,
     private readonly clock: EventClock = () => new Date(),
-  ) {
-    void this.repo;
-    void this.clock;
+  ) {}
+
+  private assertFutureDate(dateTime: Date): void {
+    if (dateTime.getTime() <= this.clock().getTime()) {
+      throw new EventFailure(
+        "VALIDATION_ERROR",
+        "Event dateTime must be in the future.",
+      );
+    }
   }
 
-  async list(_filter: EventFilter): Promise<EventRecord[]> {
-    throw new Error("Not implemented");
+  async list(filter: EventFilter): Promise<EventRecord[]> {
+    return this.repo.list(filter);
   }
 
-  async getById(_id: string): Promise<EventRecord> {
-    throw new Error("Not implemented");
+  async getById(id: string): Promise<EventRecord> {
+    const event = await this.repo.findById(id);
+    if (!event) {
+      throw new EventFailure("EVENT_NOT_FOUND", "Event not found.");
+    }
+    return event;
   }
 
-  async create(_data: CreateEventData): Promise<EventRecord> {
-    throw new Error("Not implemented");
+  async create(data: CreateEventData): Promise<EventRecord> {
+    this.assertFutureDate(data.dateTime);
+    return this.repo.create(data);
   }
 
   async update(_id: string, _data: UpdateEventData): Promise<EventRecord> {
