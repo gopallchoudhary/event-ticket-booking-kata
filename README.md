@@ -179,3 +179,7 @@ GET /api/events/search?q=jn&name=jazz&venue=hall&category=CONCERT&from=2040-06-0
 ```
 
 Both time and current ticket price ranges include their endpoints. Either bound can stand alone. Equal bounds select exact matches. Supply nonnegative decimal prices with up to two fractional digits and no redundant leading zeros. Reversed ranges and excess precision return 400.
+
+## Ticket allocation
+
+A booking locks one event in PostgreSQL at Read Committed. After any wait, the conditional seat deduction samples database time at millisecond precision. The event must start strictly later. The same instant becomes `bookedAt`. The locked price and exact total are recorded with the deduction in one transaction. An abort undoes both.
