@@ -13,3 +13,19 @@ it("requires a canonical event UUID and strict booking quantity", () => {
       false,
     );
 });
+
+it("accepts only single visible keys without commas", () => {
+  for (const key of ["K", "a".repeat(128)])
+    expect(api.bookingKey.parse(key)).toBe(key);
+  for (const key of [
+    undefined,
+    "",
+    " ",
+    "a b",
+    "a,b",
+    "é",
+    "a".repeat(129),
+    ["a", "b"],
+  ])
+    expect(api.bookingKey.safeParse(key).success).toBe(false);
+});

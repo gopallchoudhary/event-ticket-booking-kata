@@ -6,3 +6,5 @@ export const bookingParams = eventIdParam.transform(({ id }) => ({
 export const bookingBody = z.strictObject({
   tickets: z.number().int().positive().max(2147483647),
 });
+
+export const bookingKey = z.string();
