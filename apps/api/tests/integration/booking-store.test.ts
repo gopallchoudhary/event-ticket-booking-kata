@@ -98,3 +98,31 @@ it("binds only committed keys across owner and status changes", () =>
       code: "EVENT_NOT_FOUND",
     });
   }));
+
+import { waitForBlocked } from "./auth-fixture";
+import { bookingSql, booking } from "./fixtures";
+it("rechecks the last seat key after blocking", () =>
+  trial(async ({ db, input, book }) => {
+    let attempts: Promise<unknown>[] = [];
+    await transaction(async (c) => {
+      await c.query('UPDATE events SET "seatsAvailable"=0 WHERE id=$1', [
+        input.eventId,
+      ]);
+      await c.query(bookingSql, [
+        id(),
+        input.userId,
+        input.eventId,
+        4,
+        "CONFIRMED",
+        input.key,
+        null,
+      ]);
+      attempts = [4, 2].map((tickets) => book({ tickets }).catch((e) => e));
+      await waitForBlocked(c, 2);
+    }, true);
+    expect(await Promise.all(attempts)).toMatchObject([
+      { kind: "existing" },
+      { code: "IDEMPOTENCY_CONFLICT" },
+    ]);
+    await inventory(db, input.eventId, 0, 1);
+  }));
