@@ -111,7 +111,9 @@ For API configuration, Codex drafted the OpenSpec scenarios, wrote and ran faili
 
 For the API and database foundation, Codex drafted the migrations and probe implementation, wrote and ran tests through separate RED and GREEN commits, and checked the built API during a PostgreSQL outage. I selected the four-table scope, optional database startup, normalized uniqueness and rejection of excess price precision. See [verification results and commit pairs](docs/api-database-verification.md).
 
-The active Codex session is pending export. Before submission, preserve each complete tool-native history under [prompts/](prompts/) or include a permitted public share link. Only credentials, personal information and local paths may be redacted. Do not reformat, summarize or convert the exports.
+For user authentication and session management, OpenAI Codex CLI drafted the proposal, spec deltas, design and task breakdown and implemented tasks 1.1 through 6.8 through RED, GREEN, documentation and refactor commits (through `c15b23d`). Google Antigravity completed tasks 7.1 through 7.3: clean-checkout CI reproduction, combined V8 coverage verification, built-API lifecycle, CSRF and outage-recovery checks, OpenSpec strict validation and verification documentation. See [authentication verification results and commit pairs](docs/user-authentication-verification.md).
+
+Both the OpenAI Codex CLI sessions and the active Google Antigravity session are pending export under [prompts/](prompts/) (which currently contains only `.gitkeep`). Before submission, preserve each complete tool-native history under [prompts/](prompts/) or include a permitted public share link. Only credentials, personal information and local paths may be redacted. Do not reformat, summarize or convert the exports.
 
 Personal reflection is pending author review.
 

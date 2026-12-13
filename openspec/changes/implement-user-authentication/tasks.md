@@ -58,6 +58,6 @@ For each missing behavior within each task, write one focused test, run it and c
 
 ## 7. Integrated verification
 
-- [ ] 7.1 Reproduce the documented frozen install, generation, formatting check, lint, types, builds and unit coverage before guarded test migration. Run integration twice and combined V8 coverage. Record actual totals, gaps and unrun hosted checks.
-- [ ] 7.2 Exercise the built API from disabled startup through registration, login, profile, rotation and logout on isolated storage. Check all four POST routes reject untrusted origins, probes survive storage loss and no sensitive markers appear in logs or tracked files.
-- [ ] 7.3 Run strict OpenSpec validation. Cross-check every scenario against test evidence and actual RED and GREEN commits. Update the verification record and My AI Usage, preserve complete permitted histories or explicitly record pending exports, and verify a clean task-scoped diff.
+- [x] 7.1 Reproduce the documented frozen install, generation, formatting check, lint, types, builds and unit coverage before guarded test migration. Run integration twice and combined V8 coverage. Record actual totals, gaps and unrun hosted checks.
+- [x] 7.2 Exercise the built API from disabled startup through registration, login, profile, rotation and logout on isolated storage. Check all four POST routes reject untrusted origins, probes survive storage loss and no sensitive markers appear in logs or tracked files.
+- [x] 7.3 Run strict OpenSpec validation. Cross-check every scenario against test evidence and actual RED and GREEN commits. Update the verification record and My AI Usage, preserve complete permitted histories or explicitly record pending exports, and verify a clean task-scoped diff.
