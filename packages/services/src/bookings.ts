@@ -31,6 +31,26 @@ export interface BookingService {
 export class Bookings implements BookingService {
   constructor(private readonly repo: BookingRepository) {}
   async book(input: BookingCommand): Promise<BookingResult> {
-    return this.repo.allocate(input);
+    const result = await this.repo.allocate(input);
+    if (
+      result.kind === "existing" &&
+      (result.booking.eventId !== input.eventId ||
+        result.booking.tickets !== input.tickets)
+    )
+      throw new BookingFailure("IDEMPOTENCY_CONFLICT");
+    return result;
+  }
+}
+
+export class BookingFailure extends Error {
+  constructor(
+    readonly code:
+      | "IDEMPOTENCY_CONFLICT"
+      | "INSUFFICIENT_SEATS"
+      | "EVENT_NOT_FOUND"
+      | "EVENT_ALREADY_STARTED"
+      | "EVENTS_UNAVAILABLE",
+  ) {
+    super(code);
   }
 }

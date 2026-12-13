@@ -14,7 +14,7 @@ Use Vitest under the owning workspace’s `tests/unit/`. Use `apps/api/tests/int
 ## 2. Application decisions and atomic allocation
 
 - [x] 2.1 BOOK-03/05 — Define service and repository interfaces and implement the constructor-injected service incrementally in `packages/services`. With a fake repository verify forwarding the authenticated owner, normalized event ID, quantity and key once, returning the created record and propagating business failures.
-- [ ] 2.2 BOOK-05 — Drive existing-record classification with the fake. Verify exact replay including CANCELLED history, changed quantity and changed event conflicts, with no second allocation call.
+- [x] 2.2 BOOK-05 — Drive existing-record classification with the fake. Verify exact replay including CANCELLED history, changed quantity and changed event conflicts, with no second allocation call.
 - [ ] 2.3 BOOK-04 — Drive eligibility boundaries with a deterministic decision time. Verify missing/deleted, start just before, equal to and after allocation, shortage versus started precedence and exact capacity. Use the same decision rules for repository outcomes and retain the atomic SQL guard.
 - [ ] 2.4 BOOK-03/04 — Drive the concrete repository through `booking-store.test.ts`. Verify the guarded Read Committed operation locks the event, conditionally deducts, inserts and commits with the same allocation time and locked price. Check exact sellout, a free event and stored totals using an independent read. Document the transaction and cutoff in README.
 - [ ] 2.5 BOOK-04 — Exercise missing, deleted, started and sold-out rows plus five requested against four. Verify each domain failure and unchanged counts, prices, timestamps and booking rows in PostgreSQL.
