@@ -2,11 +2,210 @@ openapi: 3.0.3
 info:
   title: Ticket API operations
   description: |
-    Auth POST requests require the configured Origin and X-CSRF-Protection set to 1.
-    Credentialed OPTIONS preflight permits GET, POST, Content-Type and X-CSRF-Protection for that origin.
-    Authentication responses use Cache-Control no-store.
+    Mutating POST, PATCH, and DELETE requests require the configured Origin and X-CSRF-Protection set to 1.
+    Credentialed OPTIONS preflight permits configured methods, Content-Type, and X-CSRF-Protection for that origin.
+    Authentication responses and authenticated event mutations use Cache-Control no-store.
   version: 1.0.0
 paths:
+  /api/events:
+    get:
+      security: []
+      summary: List active events with optional search, category, and date filters
+      parameters:
+        - {
+            in: query,
+            name: q,
+            required: false,
+            schema: { type: string, maxLength: 160 },
+          }
+        - {
+            in: query,
+            name: category,
+            required: false,
+            schema: { $ref: "#/components/schemas/EventCategory" },
+          }
+        - {
+            in: query,
+            name: from,
+            required: false,
+            schema: { type: string, format: date-time },
+          }
+        - {
+            in: query,
+            name: to,
+            required: false,
+            schema: { type: string, format: date-time },
+          }
+        - {
+            in: query,
+            name: includePast,
+            required: false,
+            schema: { type: string, enum: ["true", "false"] },
+          }
+      responses:
+        "200":
+          description: Active matching events ordered by ascending dateTime and id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [events]
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: "#/components/schemas/Event" }
+        "400": { description: VALIDATION_ERROR }
+        "503": { description: EVENTS_UNAVAILABLE }
+    post:
+      security: [{ Access: [] }]
+      summary: Create an upcoming event (ADMIN only)
+      parameters:
+        - { in: header, name: Origin, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Protection,
+            required: true,
+            schema: { type: string, enum: ["1"] },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateEvent" }
+      responses:
+        "201":
+          description: Created event with seatsAvailable initialized to totalSeats
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "400": { description: VALIDATION_ERROR }
+        "401": { description: UNAUTHENTICATED }
+        "403": { description: CSRF_REJECTED or FORBIDDEN }
+        "409": { description: EVENT_CODE_TAKEN }
+        "415": { description: UNSUPPORTED_MEDIA_TYPE }
+        "503": { description: AUTH_UNAVAILABLE or EVENTS_UNAVAILABLE }
+  /api/events/{id}:
+    get:
+      security: []
+      summary: Fetch one active non-deleted event
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      responses:
+        "200":
+          description: Active event details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "400": { description: VALIDATION_ERROR }
+        "404": { description: EVENT_NOT_FOUND }
+        "503": { description: EVENTS_UNAVAILABLE }
+    patch:
+      security: [{ Access: [] }]
+      summary: Update event metadata without modifying seat counts (ADMIN only)
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { in: header, name: Origin, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Protection,
+            required: true,
+            schema: { type: string, enum: ["1"] },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateEvent" }
+      responses:
+        "200":
+          description: Updated event details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "400": { description: VALIDATION_ERROR }
+        "401": { description: UNAUTHENTICATED }
+        "403": { description: CSRF_REJECTED or FORBIDDEN }
+        "404": { description: EVENT_NOT_FOUND }
+        "409": { description: EVENT_CODE_TAKEN }
+        "415": { description: UNSUPPORTED_MEDIA_TYPE }
+        "503": { description: AUTH_UNAVAILABLE or EVENTS_UNAVAILABLE }
+    delete:
+      security: [{ Access: [] }]
+      summary: Soft-delete an event having zero CONFIRMED bookings (ADMIN only)
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { in: header, name: Origin, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Protection,
+            required: true,
+            schema: { type: string, enum: ["1"] },
+          }
+      responses:
+        "204": { description: Soft-deleted cleanly; eventCode stays reserved }
+        "400": { description: VALIDATION_ERROR }
+        "401": { description: UNAUTHENTICATED }
+        "403": { description: CSRF_REJECTED or FORBIDDEN }
+        "404": { description: EVENT_NOT_FOUND }
+        "409": { description: EVENT_HAS_CONFIRMED_BOOKINGS }
+        "503": { description: AUTH_UNAVAILABLE or EVENTS_UNAVAILABLE }
+  /api/events/{id}/seats:
+    post:
+      security: [{ Access: [] }]
+      summary: Atomically add positive seat capacity to an upcoming active event (ADMIN only)
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { in: header, name: Origin, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Protection,
+            required: true,
+            schema: { type: string, enum: ["1"] },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [quantity]
+              properties:
+                quantity: { type: integer, minimum: 1, maximum: 2147483647 }
+      responses:
+        "200":
+          description: Updated event with incremented totalSeats and seatsAvailable
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "400": { description: VALIDATION_ERROR }
+        "401": { description: UNAUTHENTICATED }
+        "403": { description: CSRF_REJECTED or FORBIDDEN }
+        "404": { description: EVENT_NOT_FOUND }
+        "409": { description: EVENT_ALREADY_STARTED }
+        "415": { description: UNSUPPORTED_MEDIA_TYPE }
+        "503": { description: AUTH_UNAVAILABLE or EVENTS_UNAVAILABLE }
   /api/auth/logout:
     post:
       security: [{ Access: [] }, { Refresh: [] }]
@@ -188,6 +387,66 @@ components:
     Access: { type: apiKey, in: cookie, name: access_token }
     Refresh: { type: apiKey, in: cookie, name: refresh_token }
   schemas:
+    EventCategory:
+      type: string
+      enum: [CONCERT, CONFERENCE, SPORTS, THEATRE, OTHER]
+    CreateEvent:
+      type: object
+      additionalProperties: false
+      required:
+        [eventCode, name, venue, category, dateTime, ticketPrice, totalSeats]
+      properties:
+        eventCode: { type: string, minLength: 1, maxLength: 64 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        venue: { type: string, minLength: 1, maxLength: 200 }
+        category: { $ref: "#/components/schemas/EventCategory" }
+        dateTime: { type: string, format: date-time }
+        ticketPrice:
+          oneOf:
+            - { type: number, minimum: 0 }
+            - { type: string, pattern: "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$" }
+        totalSeats: { type: integer, minimum: 1, maximum: 2147483647 }
+    UpdateEvent:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        eventCode: { type: string, minLength: 1, maxLength: 64 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        venue: { type: string, minLength: 1, maxLength: 200 }
+        category: { $ref: "#/components/schemas/EventCategory" }
+        dateTime: { type: string, format: date-time }
+        ticketPrice:
+          oneOf:
+            - { type: number, minimum: 0 }
+            - { type: string, pattern: "^(?:0|[1-9]\\d*)(?:\\.\\d{1,2})?$" }
+    Event:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - eventCode
+        - name
+        - venue
+        - category
+        - dateTime
+        - ticketPrice
+        - totalSeats
+        - seatsAvailable
+        - createdAt
+        - updatedAt
+      properties:
+        id: { type: string, format: uuid }
+        eventCode: { type: string }
+        name: { type: string }
+        venue: { type: string }
+        category: { $ref: "#/components/schemas/EventCategory" }
+        dateTime: { type: string, format: date-time }
+        ticketPrice: { type: string, pattern: "^(?:0|[1-9]\\d*)\\.\\d{2}$" }
+        totalSeats: { type: integer, minimum: 1 }
+        seatsAvailable: { type: integer, minimum: 0 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
     Profile:
       type: object
       additionalProperties: false
@@ -222,6 +481,11 @@ components:
                     INVALID_REFRESH,
                     VALIDATION_ERROR,
                     FORBIDDEN,
+                    EVENTS_UNAVAILABLE,
+                    EVENT_NOT_FOUND,
+                    EVENT_CODE_TAKEN,
+                    EVENT_ALREADY_STARTED,
+                    EVENT_HAS_CONFIRMED_BOOKINGS,
                   ],
               }
             message: { type: string, minLength: 1 }
