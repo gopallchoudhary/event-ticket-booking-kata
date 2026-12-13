@@ -11,7 +11,7 @@ Read `AGENTS.md`, `proposal.md`, `specs/`, and `design.md` before applying. Keep
 
 ## 2. Web workspace dependencies and public configuration (WEB-01, VERIFY-08)
 
-- [ ] 2.1 Inspect compatible package versions and install `react-router-dom`, `axios`, `@tanstack/react-query`, `react-hook-form`, `@hookform/resolvers`, `lucide-react`, `zod`, `@repo/contracts`, Tailwind CSS, `@testing-library/user-event`, and `@testing-library/jest-dom` in `apps/web`. Configure Tailwind CSS and testing setup (`apps/web/tests/setup.ts`) and verify `pnpm install --frozen-lockfile`, `pnpm --filter web check-types`, and `pnpm --filter web build` succeed.
+- [x] 2.1 Inspect compatible package versions and install `react-router-dom`, `axios`, `@tanstack/react-query`, `react-hook-form`, `@hookform/resolvers`, `lucide-react`, `zod`, `@repo/contracts`, Tailwind CSS, `@testing-library/user-event`, and `@testing-library/jest-dom` in `apps/web`. Configure Tailwind CSS and testing setup (`apps/web/tests/setup.ts`) and verify `pnpm install --frozen-lockfile`, `pnpm --filter web check-types`, and `pnpm --filter web build` succeed.
 - [ ] 2.2 Drive public client config validation (`WEB-01`) with failing unit tests in `apps/web/tests/unit/env.test.ts` rejecting blank, malformed, or secret-like inputs and verifying `http://localhost:8000/api` resolution. Implement `apps/web/src/config/env.ts`, update `apps/web/.env.example` and `README.md` if needed, and verify unit tests and built asset checks contain no server secrets.
 
 ## 3. Credentialed Axios transport and cross-tab coordination (WEB-02, WEB-04, WEB-05)
