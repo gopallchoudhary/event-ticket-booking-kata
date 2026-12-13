@@ -64,4 +64,9 @@ export function assertBookable(
   event: AllocationState | undefined,
   at: Date,
   tickets: number,
-): void {}
+): void {
+  if (!event || event.deletedAt) throw new BookingFailure("EVENT_NOT_FOUND");
+  if (event.dateTime <= at) throw new BookingFailure("EVENT_ALREADY_STARTED");
+  if (event.seatsAvailable < tickets)
+    throw new BookingFailure("INSUFFICIENT_SEATS");
+}
