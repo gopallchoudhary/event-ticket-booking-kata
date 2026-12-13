@@ -1,0 +1,24 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { loadEnv } from "./load-env";
+
+const readFileSync = vi.hoisted(() => vi.fn());
+vi.mock("node:fs", () => ({ readFileSync }));
+afterEach(() => {
+  readFileSync.mockReset();
+});
+
+it("loads only the API development file without changing mode", () => {
+  readFileSync.mockReturnValue("PORT=0081\nNODE_ENV=test\nSECRET=marker");
+  expect(loadEnv({})).toEqual({ NODE_ENV: "development", PORT: 81 });
+  expect(readFileSync).toHaveBeenCalledExactlyOnceWith(
+    new URL("../.env", import.meta.url),
+    "utf8",
+  );
+});
+
+it("allows a missing development file", () => {
+  readFileSync.mockImplementation(() => {
+    throw Object.assign(new Error(), { code: "ENOENT" });
+  });
+  expect(loadEnv({ NODE_ENV: "development" }).PORT).toBe(8000);
+});
