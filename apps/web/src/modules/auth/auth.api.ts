@@ -1,5 +1,5 @@
-import type { Profile } from "@repo/contracts";
-import type { AxiosInstance } from "axios";
+import { publicUser, type Profile } from "@repo/contracts";
+import { AxiosError, type AxiosInstance } from "axios";
 
 export type LoginPayload = { email: string; password: string };
 export type RegisterPayload = { name: string; email: string; password: string };
@@ -12,16 +12,45 @@ export type AuthApi = {
   logout: () => Promise<void>;
 };
 
-export function createAuthApi(_client: AxiosInstance): AuthApi {
+function isStatus(error: unknown, status: number): boolean {
+  return error instanceof AxiosError && error.response?.status === status;
+}
+
+export function createAuthApi(client: AxiosInstance): AuthApi {
   return {
-    me: async () => null,
-    login: async () => {
-      throw new Error("not implemented");
+    me: async () => {
+      try {
+        const res = await client.get("/auth/me");
+        return publicUser.parse(res.data);
+      } catch (error) {
+        if (isStatus(error, 401)) return null;
+        throw error;
+      }
     },
-    register: async () => {
-      throw new Error("not implemented");
+    login: async (payload) => {
+      const res = await client.post("/auth/login", payload);
+      return publicUser.parse(res.data);
     },
-    refresh: async () => null,
-    logout: async () => {},
+    register: async (payload) => {
+      const res = await client.post("/auth/register", payload);
+      return publicUser.parse(res.data);
+    },
+    refresh: async () => {
+      try {
+        const res = await client.post("/auth/refresh");
+        return publicUser.parse(res.data);
+      } catch (error) {
+        if (isStatus(error, 401)) return null;
+        throw error;
+      }
+    },
+    logout: async () => {
+      try {
+        await client.post("/auth/logout");
+      } catch (error) {
+        if (isStatus(error, 401)) return;
+        throw error;
+      }
+    },
   };
 }

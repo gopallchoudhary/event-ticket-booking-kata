@@ -21,7 +21,7 @@ Read `AGENTS.md`, `proposal.md`, `specs/`, and `design.md` before applying. Keep
 
 ## 4. SPA authentication UI, session state, and route guards (WEB-03, WEB-06, VERIFY-08)
 
-- [ ] 4.1 Drive TanStack Query session hydration and `LoginForm` / `RegisterForm` behavior (`WEB-03`) in `apps/web/tests/component/auth-forms.test.tsx`: verify schema validation via `@repo/contracts`, accessible error alerts, disabled submit buttons while pending, no auto-login after registration, and clean error clearing on edit. Implement `apps/web/src/modules/auth/auth.api.ts`, `auth.queries.ts`, `components/LoginForm.tsx`, and `components/RegisterForm.tsx`, and verify `pnpm test:component` passes.
+- [x] 4.1 Drive TanStack Query session hydration and `LoginForm` / `RegisterForm` behavior (`WEB-03`) in `apps/web/tests/component/auth-forms.test.tsx`: verify schema validation via `@repo/contracts`, accessible error alerts, disabled submit buttons while pending, no auto-login after registration, and clean error clearing on edit. Implement `apps/web/src/modules/auth/auth.api.ts`, `auth.queries.ts`, `components/LoginForm.tsx`, and `components/RegisterForm.tsx`, and verify `pnpm test:component` passes.
 - [ ] 4.2 Drive protected routing, role guards, and logout sync (`WEB-06`) in `apps/web/tests/component/auth-routes.test.tsx`: verify loading state during `/me` hydration, redirect to `/login` when unauthenticated, `USER` vs `ADMIN` gate behavior on protected/admin routes, and cross-tab `"LOGOUT"` clearing cached user state. Implement pages, route guards, and layout in `apps/web/src/App.tsx`, and verify `pnpm test:component` and `pnpm --filter web build` pass.
 
 ## 5. End-to-end Playwright suite, CI, and verification (VERIFY-07, VERIFY-08)
