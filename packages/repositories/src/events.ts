@@ -78,6 +78,7 @@ export class PrismaEvents implements EventRepository {
     const from = filter.from ?? null;
     const to = filter.to ?? null;
     const pattern = filter.q ? escapeLike(filter.q) : null;
+    const venue = filter.venue ? escapeLike(filter.venue) : null;
     const name = filter.name ? escapeLike(filter.name) : null;
 
     const rows = await this.db.$queryRaw<EventRow[]>`
@@ -98,6 +99,7 @@ export class PrismaEvents implements EventRepository {
         AND (${includePast}::boolean OR "dateTime" > clock_timestamp())
         AND (${category}::text IS NULL OR category = ${category}::"Category")
         AND (${name}::text IS NULL OR name ILIKE ${name} ESCAPE '!')
+        AND (${venue}::text IS NULL OR venue ILIKE ${venue} ESCAPE '!')
         AND (${from}::timestamptz IS NULL OR "dateTime" >= ${from}::timestamptz)
         AND (${to}::timestamptz IS NULL OR "dateTime" <= ${to}::timestamptz)
         AND (

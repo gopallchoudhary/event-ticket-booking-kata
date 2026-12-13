@@ -13,7 +13,7 @@ Use Vitest unit tests under each workspace's `tests/unit/`. Run the integration 
 ## 2. Name and venue (EVT-09, EVT-11)
 
 - [x] 2.1 Extend the service-owned `EventFilter` type for compilable tests. In `event-store.test.ts` drive name matching with mixed case, literal `%` and controls matching only venue or code. Verify exact result IDs after adding the name predicate to `PrismaEvents.list`.
-- [ ] 2.2 Drive venue matching separately in the same suite with literal `_` and `!`. Verify that name, venue, category and the grouped `q` alternatives intersect. Check filter forwarding with the fake repository in `packages/services/tests/unit/events.test.ts`.
+- [x] 2.2 Drive venue matching separately in the same suite with literal `_` and `!`. Verify that name, venue, category and the grouped `q` alternatives intersect. Check filter forwarding with the fake repository in `packages/services/tests/unit/events.test.ts`.
 - [ ] 2.3 In `packages/contracts/tests/unit/events.test.ts` drive the two field validators incrementally. Verify trimming, blank inputs, Unicode boundaries at 160/161 and 200/201, NUL, repeated keys and unchanged blank `q` handling.
 - [ ] 2.4 Exercise both URLs in `event-routes.test.ts` with encoded literal text and invalid or repeated fields. Assert identical matches or `400 VALIDATION_ERROR` and unchanged stored rows. Add both fields to OpenAPI and verify the README example against these cases.
 

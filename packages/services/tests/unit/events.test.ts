@@ -83,12 +83,16 @@ it("passes catalog list filters through and rejects missing events on getById", 
   await expect(
     service.list({
       q: "Architecture",
+      name: "Summit",
+      venue: "Hall",
       category: "CONFERENCE",
       includePast: false,
     }),
   ).resolves.toEqual([sampleEvent]);
   expect(repo.list).toHaveBeenCalledWith({
     q: "Architecture",
+    name: "Summit",
+    venue: "Hall",
     category: "CONFERENCE",
     includePast: false,
   });
