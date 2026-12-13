@@ -7,4 +7,4 @@ export const bookingBody = z.strictObject({
   tickets: z.number().int().positive().max(2147483647),
 });
 
-export const bookingKey = z.string();
+export const bookingKey = z.string().regex(/^[!-+\x2d-~]{1,128}$/);

@@ -413,6 +413,13 @@ paths:
         "400": { $ref: "#/components/responses/InvalidJson" }
         "500": { $ref: "#/components/responses/Internal" }
 components:
+  parameters:
+    BookingKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Generate one key per intended booking. Reuse it on every retry.
+      schema: { type: string, pattern: '^[!-+\x2d-~]{1,128}$' }
   securitySchemes:
     Access: { type: apiKey, in: cookie, name: access_token }
     Refresh: { type: apiKey, in: cookie, name: refresh_token }
