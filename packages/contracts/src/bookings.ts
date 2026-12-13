@@ -1,3 +1,8 @@
 import { z } from "zod";
-export const bookingParams = z.object({ id: z.string() });
-export const bookingBody = z.object({ tickets: z.number() });
+import { eventIdParam } from "./events";
+export const bookingParams = eventIdParam.transform(({ id }) => ({
+  id: id.toLowerCase(),
+}));
+export const bookingBody = z.strictObject({
+  tickets: z.number().int().positive().max(2147483647),
+});
