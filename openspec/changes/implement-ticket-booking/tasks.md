@@ -33,7 +33,7 @@ Use Vitest under the owning workspace’s `tests/unit/`. Use `apps/api/tests/int
 Use a known blocking transaction or an explicit barrier. Observe the relevant PostgreSQL backend IDs and blocking relationship before releasing a writer. Bound waits and roll back fixtures in cleanup. In every trial compare stored capacity minus the sum of CONFIRMED quantities with actual availability, including the zero-booking case.
 
 - [x] 4.1 BOOK-06 — Against four seats race two requests for three and separately two for two. Verify one and two successes respectively, only shortage errors for losers, and one and zero remaining.
-- [ ] 4.2 BOOK-06 — Compete with twenty distinct single-ticket operations for ten seats under normal test capacity. Verify exactly ten confirmed rows, ten shortages, no timeout counted as a rejection and zero remaining.
+- [x] 4.2 BOOK-06 — Compete with twenty distinct single-ticket operations for ten seats under normal test capacity. Verify exactly ten confirmed rows, ten shortages, no timeout counted as a rejection and zero remaining.
 - [ ] 4.3 BOOK-04 — Hold the event across its cutoff using a database clock observation and a confirmed waiter. Verify rejection after release and unchanged state. Exercise a committed start revision and verify the revised time governs.
 - [ ] 4.4 BOOK-03/06 — Race booking with an admin price update in both orders. Verify the complete old or new price snapshot, exact product and historical values after further edits.
 - [ ] 4.5 BOOK-06 — Exercise both orders against `addSeats` and `softDelete` in separate trials. Verify 7 total and 5 available after adding three and booking two from four. Verify deletion wins with no booking or booking wins with deletion rejected and the event still active.

@@ -222,3 +222,9 @@ async function capacity(quantity: number, demand: number, expected: number) {
 }
 it("serializes competing groups of three", () => capacity(3, 2, 1));
 it("fills capacity with groups of two", () => capacity(2, 2, 2));
+
+it(
+  "sells exactly ten of twenty competing requests",
+  () => capacity(1, 20, 10),
+  15000,
+);

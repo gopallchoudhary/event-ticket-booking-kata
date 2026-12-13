@@ -42,7 +42,7 @@ SELECT pg_backend_pid() UNION
 SELECT a.pid FROM pg_stat_activity a JOIN waiting w ON w.pid=ANY(pg_blocking_pids(a.pid))
 ) SELECT pid FROM waiting WHERE pid<>pg_backend_pid()`,
     );
-    if (r.rowCount === count) return;
+    if (r.rows.length >= count) return;
   }
   throw Error("Expected blocked database connections");
 }
