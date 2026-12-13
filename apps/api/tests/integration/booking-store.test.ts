@@ -44,3 +44,24 @@ it("rejects unavailable events without any mutation", () =>
       await inventory(db, input.eventId, 4, 0);
     }
   }));
+
+it("rolls back a failed insert and preserves inventory after sellout", () =>
+  trial(async ({ db, input, book }) => {
+    await expect(book({ userId: id() })).rejects.toMatchObject({
+      code: "P2010",
+      meta: {
+        driverAdapterError: {
+          cause: {
+            originalCode: "23503",
+            constraint: { index: "bookings_userId_fkey" },
+          },
+        },
+      },
+    });
+    await inventory(db, input.eventId, 4, 0);
+    await book({ tickets: 4 });
+    await expect(book({ key: id(), tickets: 1 })).rejects.toMatchObject({
+      code: "INSUFFICIENT_SEATS",
+    });
+    await inventory(db, input.eventId, 0, 1);
+  }));

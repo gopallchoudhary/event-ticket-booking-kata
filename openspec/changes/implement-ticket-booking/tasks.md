@@ -18,7 +18,7 @@ Use Vitest under the owning workspace’s `tests/unit/`. Use `apps/api/tests/int
 - [x] 2.3 BOOK-04 — Drive eligibility boundaries with a deterministic decision time. Verify missing/deleted, start just before, equal to and after allocation, shortage versus started precedence and exact capacity. Use the same decision rules for repository outcomes and retain the atomic SQL guard.
 - [x] 2.4 BOOK-03/04 — Drive the concrete repository through `booking-store.test.ts`. Verify the guarded Read Committed operation locks the event, conditionally deducts, inserts and commits with the same allocation time and locked price. Check exact sellout, a free event and stored totals using an independent read. Document the transaction and cutoff in README.
 - [x] 2.5 BOOK-04 — Exercise missing, deleted, started and sold-out rows plus five requested against four. Verify each domain failure and unchanged counts, prices, timestamps and booking rows in PostgreSQL.
-- [ ] 2.6 BOOK-07 — Force an actual insert failure after a successful conditional decrement using the booking foreign key or a controlled database error. Verify the intended database cause, full rollback, absence of a consumed key and a successful subsequent allocation.
+- [x] 2.6 BOOK-07 — Force an actual insert failure after a successful conditional decrement using the booking foreign key or a controlled database error. Verify the intended database cause, full rollback, absence of a consumed key and a successful subsequent allocation.
 
 ## 3. Durable retries and transaction recovery
 
