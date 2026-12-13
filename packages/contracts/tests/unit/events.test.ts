@@ -32,10 +32,20 @@ it("validates event creation payloads, exact two-decimal prices, and positive se
     totalSeats: 50,
   });
 
-  expect(createEvent.parse({ ...validPayload, ticketPrice: "0" }).ticketPrice).toBe("0.00");
-  expect(createEvent.parse({ ...validPayload, ticketPrice: 19.99 }).ticketPrice).toBe("19.99");
+  expect(
+    createEvent.parse({ ...validPayload, ticketPrice: "0" }).ticketPrice,
+  ).toBe("0.00");
+  expect(
+    createEvent.parse({ ...validPayload, ticketPrice: 19.99 }).ticketPrice,
+  ).toBe("19.99");
 
-  for (const category of ["CONCERT", "CONFERENCE", "SPORTS", "THEATRE", "OTHER"]) {
+  for (const category of [
+    "CONCERT",
+    "CONFERENCE",
+    "SPORTS",
+    "THEATRE",
+    "OTHER",
+  ]) {
     expect(eventCategory.parse(category)).toBe(category);
   }
   expect(eventCategory.safeParse("FESTIVAL").success).toBe(false);
@@ -63,7 +73,9 @@ it("validates event creation payloads, exact two-decimal prices, and positive se
     { seatsAvailable: 50 },
     { id: crypto.randomUUID() },
   ]) {
-    expect(createEvent.safeParse({ ...validPayload, ...patch }).success).toBe(false);
+    expect(createEvent.safeParse({ ...validPayload, ...patch }).success).toBe(
+      false,
+    );
   }
 });
 
@@ -92,7 +104,13 @@ it("allows partial metadata updates while blocking inventory overwrites and empt
 
 it("validates add-seats quantities and UUID route parameters", () => {
   expect(addSeats.parse({ quantity: 10 })).toEqual({ quantity: 10 });
-  for (const invalid of [{}, { quantity: 0 }, { quantity: -2 }, { quantity: 1.5 }, { quantity: 10, extra: true }]) {
+  for (const invalid of [
+    {},
+    { quantity: 0 },
+    { quantity: -2 },
+    { quantity: 1.5 },
+    { quantity: 10, extra: true },
+  ]) {
     expect(addSeats.safeParse(invalid).success).toBe(false);
   }
 
@@ -144,5 +162,7 @@ it("validates event list query filters and public event DTO envelopes", () => {
   };
   expect(eventDto.parse(dto)).toEqual(dto);
   expect(eventListResponse.parse({ events: [dto] })).toEqual({ events: [dto] });
-  expect(eventDto.safeParse({ ...dto, ticketPrice: "24.5" }).success).toBe(false);
+  expect(eventDto.safeParse({ ...dto, ticketPrice: "24.5" }).success).toBe(
+    false,
+  );
 });

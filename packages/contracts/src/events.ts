@@ -98,6 +98,51 @@ export const eventIdParam = z.strictObject({
   id: z.uuid(),
 });
 
-export const eventListQuery = z.never();
-export const eventDto = z.never();
-export const eventListResponse = z.never();
+export const eventListQuery = z
+  .strictObject({
+    q: z
+      .string()
+      .trim()
+      .max(160)
+      .refine((value) => !/[\0\uD800-\uDFFF]/u.test(value))
+      .transform((value) => (value.length > 0 ? value : undefined))
+      .optional(),
+    category: eventCategory.optional(),
+    from: isoDateTime.optional(),
+    to: isoDateTime.optional(),
+    includePast: z
+      .enum(["true", "false"])
+      .optional()
+      .transform((value) => value === "true"),
+  })
+  .refine(
+    (value) =>
+      !value.from || !value.to || value.from.getTime() <= value.to.getTime(),
+    { message: "Date range start must not follow end." },
+  );
+
+export type EventListQuery = z.infer<typeof eventListQuery>;
+
+const canonicalPriceOutput = z.string().regex(/^(?:0|[1-9]\d*)\.\d{2}$/);
+
+export const eventDto = z.strictObject({
+  id: z.uuid(),
+  eventCode,
+  name: eventName,
+  venue: eventVenue,
+  category: eventCategory,
+  dateTime: z.iso.datetime({ offset: true }),
+  ticketPrice: canonicalPriceOutput,
+  totalSeats: positiveSeatCount,
+  seatsAvailable: z.number().int().min(0).max(MAX_INT32),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+
+export type EventDto = z.infer<typeof eventDto>;
+
+export const eventListResponse = z.strictObject({
+  events: z.array(eventDto),
+});
+
+export type EventListResponse = z.infer<typeof eventListResponse>;
