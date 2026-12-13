@@ -75,3 +75,23 @@ it("retains historical amounts and deleted event summaries", () =>
       },
     ]);
   }));
+
+import { PrismaCancellations } from "@repo/repositories";
+import { createDbWrite } from "../../src/common/utils/db-write";
+import type { DatabaseClient } from "@repo/db";
+function cancellations(db: DatabaseClient) {
+  return new PrismaCancellations(createDbWrite(db, "booking"));
+}
+it("conceals foreign and missing bookings without writes", () =>
+  trial(async ({ input, db, book, second }) => {
+    const { booking } = await book();
+    const repo = cancellations(db);
+    for (const role of ["USER", "ADMIN"] as const) {
+      await db.user.update({ where: { id: second }, data: { role } });
+      for (const target of [booking.id, id()])
+        await expect(repo.cancelOwned(second, target)).rejects.toMatchObject({
+          code: "BOOKING_NOT_FOUND",
+        });
+    }
+    await inventory(db, input.eventId, 2, 1);
+  }));
