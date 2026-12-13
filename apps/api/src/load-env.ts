@@ -21,3 +21,6 @@ export function loadEnv(input: NodeJS.ProcessEnv) {
   const filePort = readPort(file);
   return createEnv({ NODE_ENV, PORT: input.PORT ?? filePort });
 }
+export function loadRuntime(input: NodeJS.ProcessEnv) {
+  return { env: loadEnv(input), url: undefined as string | undefined };
+}

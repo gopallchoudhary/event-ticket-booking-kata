@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { loadEnv } from "../../src/load-env";
+import { loadEnv, loadRuntime } from "../../src/load-env";
 
 const readFileSync = vi.hoisted(() => vi.fn());
 vi.mock("node:fs", () => ({ readFileSync }));
@@ -58,3 +58,27 @@ it("reports an unreadable file without disclosing its contents", () => {
     new Error("Cannot read API settings from .env.test"),
   );
 });
+it.each([
+  ["test", "tickets_test", 55433, "t%40%2F"],
+  ["development", "tickets_dev", 55432, "d%23%25"],
+] as const)(
+  "isolates %s database credentials",
+  (NODE_ENV, name, port, password) => {
+    const input = {
+      NODE_ENV,
+      KATA_DEV_PASSWORD: "ambient",
+      KATA_TEST_PASSWORD: "ambient",
+      DATABASE_URL: "postgres://other/db",
+    };
+    readFileSync.mockReturnValue(
+      "KATA_DEV_PASSWORD='d#%'\nKATA_TEST_PASSWORD=t@/\nDATABASE_URL=ignored",
+    );
+    expect(loadRuntime(input).url).toBe(
+      `postgresql://${name}:${password}@127.0.0.1:${port}/${name}`,
+    );
+    for (const file of ["", "KATA_DEV_PASSWORD=\nKATA_TEST_PASSWORD= "]) {
+      readFileSync.mockReturnValue(file);
+      expect(loadRuntime(input).url).toBeUndefined();
+    }
+  },
+);
