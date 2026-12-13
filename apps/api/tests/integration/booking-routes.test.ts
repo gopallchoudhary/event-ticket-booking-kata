@@ -75,3 +75,30 @@ it("guards bookings against unavailable services and forged requests", () =>
         .expect(failure(401, "UNAUTHENTICATED"));
     await inventory(db, input.eventId, 4, 0);
   }));
+
+it("validates booking inputs without writing", () =>
+  trial(async ({ db, input }) => {
+    const api = request(createApp(undefined, auth, db));
+    const headers = { ...proof, Cookie: await cookie(db, input.userId) };
+    const post = (event: string = input.eventId) =>
+      api.post(url(event)).set(headers);
+    const invalid = failure(400, "VALIDATION_ERROR");
+    await post().send({ tickets: 1 }).expect(invalid);
+    await post("bad")
+      .set("Idempotency-Key", "K")
+      .send({ tickets: 1 })
+      .expect(invalid);
+    await post()
+      .set({ "Idempotency-Key": ["a", "b"] })
+      .send({ tickets: 1 })
+      .expect(invalid);
+    for (const data of [
+      { tickets: 0 },
+      { tickets: 1, userId: id() },
+      { tickets: 1.5 },
+    ])
+      await post().set("Idempotency-Key", "K").send(data).expect(invalid);
+    await post().send("text").expect(failure(415, "UNSUPPORTED_MEDIA_TYPE"));
+    await post().type("json").send("{").expect(failure(400, "INVALID_JSON"));
+    await inventory(db, input.eventId, 4, 0);
+  }));
