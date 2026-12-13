@@ -95,7 +95,7 @@ it("enforces exact snapshot amounts and preserves history", () =>
       [row[0]],
     );
     await c.query(
-      'UPDATE events SET "ticketPrice"=25,"deletedAt"=now() WHERE id=$1',
+      'UPDATE events SET "ticketPrice"=0,"deletedAt"=now() WHERE id=$1',
       [event],
     );
     expect(

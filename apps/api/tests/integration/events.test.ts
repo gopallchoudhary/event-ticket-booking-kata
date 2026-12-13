@@ -52,13 +52,13 @@ it("enforces inventory bounds and indexes upcoming active events", () =>
     const event = await addEvent(c);
     const update =
       'UPDATE events SET "totalSeats"=$1,"seatsAvailable"=$2 WHERE id=$3 RETURNING "totalSeats","seatsAvailable"';
-    for (const n of [0, 3])
-      expect((await c.query(update, [3, n, event])).rows).toEqual([
-        { totalSeats: 3, seatsAvailable: n },
+    for (const n of [0, 4])
+      expect((await c.query(update, [4, n, event])).rows).toEqual([
+        { totalSeats: 4, seatsAvailable: n },
       ]);
     for (const pair of [
-      [3, -1],
-      [3, 4],
+      [4, -1],
+      [4, 5],
       [-1, 0],
     ])
       await rejects(c, update, [...pair, event], "23514");
@@ -69,7 +69,7 @@ it("enforces inventory bounds and indexes upcoming active events", () =>
           [event],
         )
       ).rows,
-    ).toEqual([{ totalSeats: 3, seatsAvailable: 3 }]);
+    ).toEqual([{ totalSeats: 4, seatsAvailable: 4 }]);
     expect(
       (
         await c.query(
