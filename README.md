@@ -1,6 +1,6 @@
 # Event Ticket Booking System
 
-This Incubyte kata starts with a strict TypeScript workspace for an Express API and a React SPA. The current scaffold starts both apps. Booking features and database migrations are still pending.
+This Incubyte kata starts with a strict TypeScript workspace for an Express API and a React SPA. The current scaffold starts both apps. Booking features are still pending.
 
 ## Local setup
 
@@ -8,6 +8,7 @@ Use Node.js 24, pnpm 11.25.0, Git and Docker with Compose. From the repository r
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm db:generate
 pnpm -r list --depth -1
 pnpm dev
 ```
@@ -47,12 +48,12 @@ Run these commands from the root. The first four are read-only with respect to s
 
 ## Tests
 
-Run from the root. Each explicit command exits unsuccessfully if no tests match or a test fails. The backend unit suite is active.
+Run from the root. Each explicit command exits unsuccessfully if no tests match or a test fails. Backend unit and integration suites are active. Generate the client first.
 
 | Command                 | Discovery and prerequisites                                                                                                                                                                           |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm test:unit`        | `tests/unit/**/*.test.ts` in each app or package. No database or network required.                                                                                                                    |
-| `pnpm test:integration` | `tests/integration/**/*.test.ts` in each app or package. Persistence tests require the isolated test database and future migrations.                                                                  |
+| `pnpm test:integration` | `tests/integration/**/*.test.ts` in each app or package. Persistence tests require the isolated test database and `pnpm db:migrate:test`.                                                             |
 | `pnpm test:component`   | `apps/web/tests/component/**/*.test.{ts,tsx}` with React Testing Library and jsdom                                                                                                                    |
 | `pnpm test:e2e`         | Playwright `*.spec.ts` journeys under the root `tests/e2e/`. Install Chromium with `pnpm exec playwright install chromium --only-shell`. Future journeys require both apps running against test data. |
 | `pnpm test:coverage`    | Unit-only backend V8 coverage. Open `coverage/unit/index.html` after a successful run.                                                                                                                |
@@ -98,7 +99,7 @@ PostgreSQL uses the supplied password during first initialization. Editing an en
 
 [Verify workspace](.github/workflows/verify.yml) runs on pushes and pull requests. It installs locked dependencies, checks formatting, lint and types, builds both apps and verifies the test database name on a fresh runner.
 
-Before database setup, the required `pnpm test:coverage` step runs the full backend unit suite with V8. A failed assertion or empty suite fails that revision. Integration, component and browser checks remain pending until their first real tests.
+Before database setup, the required `pnpm test:coverage` step runs the full backend unit suite with V8. A failed assertion or empty suite fails that revision. Guarded test migration and uncached integration tests follow database setup. Component and browser checks remain pending until their first real tests.
 
 ## My AI Usage
 
