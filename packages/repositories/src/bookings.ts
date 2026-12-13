@@ -45,6 +45,9 @@ export class PrismaBookings implements BookingRepository {
     if (prior) return prior;
     // Sample time in a new statement only after the event lock is held.
     await tx.$queryRaw`SELECT id FROM events WHERE id=${eventId}::uuid FOR UPDATE`;
+    // A same-event winner may have consumed the last seat while we waited.
+    const winner = await existing(tx, input);
+    if (winner) return winner;
     const [decision] = await tx.$queryRaw<Decision[]>`
 WITH instant AS MATERIALIZED (SELECT date_trunc('milliseconds',clock_timestamp()) AS at),
 allocated AS (
