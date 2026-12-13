@@ -79,3 +79,11 @@ it("pins JWT context and rejects exact expiry", () => {
     expect(tokens.read(bad, now)).toBeNull();
   expect(tokens.read(pair.access, now + 900)).toBeNull();
 });
+import { Sessions } from "@repo/services";
+import { vi } from "vitest";
+it("does not reach storage without verified access", async () => {
+  const active = vi.fn();
+  const svc = new Sessions({ start: vi.fn(), active }, tokens);
+  expect(await svc.identify("malformed")).toBeNull();
+  expect(active).not.toHaveBeenCalled();
+});

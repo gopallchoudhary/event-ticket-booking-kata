@@ -311,3 +311,33 @@ it("dispatches admin actions only for a current administrator", async () => {
   await api.get("/").set("proof", "1").expect(403);
   expect(calls).toBe(1);
 });
+import { Tokens } from "../../src/tokens";
+import { id } from "./fixtures";
+it(
+  "denies mismatched, absent and revoked sessions",
+  () =>
+    signed(async (api, db, user, a) => {
+      const row = await db.session.findFirstOrThrow({
+        where: { userId: user },
+      });
+      const tokens = new Tokens(settings.secret);
+      const now = Math.floor(Date.now() / 1000);
+      for (const [sub, sid] of [
+        [id(), row.id],
+        [user, id()],
+      ] as const) {
+        const forged = tokens.issue(sub, sid, now, now + 1000);
+        expect((await me(api, "access_token=" + forged.access)).status).toBe(
+          401,
+        );
+      }
+      await transaction(async (c) => {
+        await c.query(
+          'UPDATE sessions SET "revokedAt"=now() WHERE "userId"=$1',
+          [user],
+        );
+      }, true);
+      expect((await me(api, a)).status).toBe(401);
+    }),
+  10000,
+);

@@ -7,6 +7,17 @@ info:
     Authentication responses use Cache-Control no-store.
   version: 1.0.0
 paths:
+  /api/auth/me:
+    get:
+      summary: Read current profile using the access cookie
+      responses:
+        "200":
+          description: Current public user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+        "401": { description: UNAUTHENTICATED }
+        "503": { description: AUTH_UNAVAILABLE }
   /api/auth/login:
     post:
       summary: Verify email and password and start a device session
