@@ -1,3 +1,9 @@
+import { bookingKey, bookingBody, bookingParams } from "@repo/contracts";
+import {
+  requireJsonContentType,
+  validateBody,
+  validateParams,
+} from "../../middlewares/validate.middleware";
 import { Router } from "express";
 import cookieParser from "cookie-parser";
 import type { SessionService } from "@repo/services";
@@ -27,6 +33,17 @@ export function createBookingRoutes(
     requireCsrfAndOrigin(origin),
     cookieParser(),
     protect((req) => sessions.identify(req.cookies.access_token)),
+    requireJsonContentType,
+    validateParams(bookingParams, "Invalid event identifier."),
+    validateBody(bookingBody, "Invalid ticket quantity."),
+    (req, res, next) => {
+      const key = bookingKey.safeParse(req.get("Idempotency-Key"));
+      if (!key.success) {
+        sendApiError(res, 400, "VALIDATION_ERROR", "Invalid booking key.");
+        return;
+      }
+      next();
+    },
   );
   return router;
 }
