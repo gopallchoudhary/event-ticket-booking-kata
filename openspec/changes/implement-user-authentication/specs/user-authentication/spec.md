@@ -25,18 +25,18 @@ POST /api/auth/register SHALL accept only name, email and password. It MUST stor
 
 ### Requirement: AUTH-02 Credential validation
 
-New accounts MUST have a trimmed name of 1–100 Unicode code points, a valid trimmed email of at most 254 characters and an unmodified password of at least 15 Unicode code points and at most 72 UTF-8 bytes. Login SHALL accept only email and password as strings with a valid email and a nonempty password within the byte limit.
+New accounts MUST have a trimmed name of 1–100 Unicode code points, a valid trimmed email of at most 254 characters and an unmodified password of at least 8 Unicode code points and at most 72 UTF-8 bytes. Login SHALL accept only email and password as strings with a valid email and a nonempty password within the byte limit.
 
 #### Scenario: Accept exact boundaries
 
 - **GIVEN** otherwise valid account data
-- **WHEN** the password has exactly 15 code points or exactly 72 bytes within both limits
+- **WHEN** the password has exactly 8 code points or exactly 72 bytes within both limits
 - **THEN** registration succeeds and leading and trailing password whitespace remains significant
 
 #### Scenario: Reject invalid input
 
 - **GIVEN** a registration or login request
-- **WHEN** a required field is absent, wrongly typed or invalid, including a 73-byte password, or a new password has 14 code points
+- **WHEN** a required field is absent, wrongly typed or invalid, including a 73-byte password, or a new password has 7 code points
 - **THEN** the API returns 400 VALIDATION_ERROR without writing data or issuing cookies
 
 ### Requirement: AUTH-03 Unique account identity
