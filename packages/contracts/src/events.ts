@@ -107,6 +107,7 @@ export const eventListQuery = z
       .refine((value) => !/[\0\uD800-\uDFFF]/u.test(value))
       .transform((value) => (value.length > 0 ? value : undefined))
       .optional(),
+    name: eventName.optional(),
     category: eventCategory.optional(),
     from: isoDateTime.optional(),
     to: isoDateTime.optional(),
