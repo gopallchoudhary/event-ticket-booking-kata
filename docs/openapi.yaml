@@ -1,0 +1,93 @@
+openapi: 3.0.3
+info:
+  title: Ticket API operations
+  version: 1.0.0
+paths:
+  /api/health:
+    get:
+      security: []
+      summary: Check process liveness without storage
+      responses:
+        "200":
+          description: Process is live
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ok] }
+        "400": { $ref: "#/components/responses/InvalidJson" }
+        "500": { $ref: "#/components/responses/Internal" }
+  /api/ready:
+    get:
+      security: []
+      summary: Check all four application tables within two seconds
+      responses:
+        "200":
+          description: Storage is ready
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ready] }
+        "503":
+          description: Storage is unavailable
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [unavailable] }
+        "400": { $ref: "#/components/responses/InvalidJson" }
+        "500": { $ref: "#/components/responses/Internal" }
+components:
+  schemas:
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              { type: string, enum: [INVALID_JSON, NOT_FOUND, INTERNAL_ERROR] }
+            message: { type: string, minLength: 1 }
+  responses:
+    InvalidJson:
+      description: 400 malformed JSON
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+          example:
+            error:
+              code: INVALID_JSON
+              message: Malformed JSON.
+    NotFound:
+      description: 404 unknown API path
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+          example:
+            error:
+              code: NOT_FOUND
+              message: API route not found.
+    Internal:
+      description: 500 unexpected request failure
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
+          example:
+            error:
+              code: INTERNAL_ERROR
+              message: Internal server error.

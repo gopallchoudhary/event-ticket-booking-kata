@@ -44,7 +44,7 @@ Check status, staged and unstaged diffs before each commit. Stage only related f
 - [x] 5.3 Implement the service-owned probe port using the real injected client. Verify empty migrated tables succeed, incomplete or inaccessible storage fails, and a read-only check changes no records. Confirm connection and query limits release resources after failure.
 - [x] 5.4 Wire the controller, service and repository classes at API startup. Test anonymous readiness with Supertest for 200, 503, cache prevention and safe bodies. Verify clean startup, continued liveness during a real outage, recovery on the next successful probe and teardown without leaked connections.
 - [x] 5.5 Drive malformed JSON, unknown API paths and unexpected rejected handlers separately. Verify 400, 404 and 500 response codes and envelopes, unchanged state before dispatch, no leaked markers in output and continued health.
-- [ ] 5.6 Document the probe and error contracts in OpenAPI and README. Compare documented responses to Supertest results and exercise both endpoints on the built app with and without the configured database.
+- [x] 5.6 Document the probe and error contracts in OpenAPI and README. Compare documented responses to Supertest results and exercise both endpoints on the built app with and without the configured database.
 
 ## 6. Final verification (WS-05, WS-06, VERIFY-07)
 

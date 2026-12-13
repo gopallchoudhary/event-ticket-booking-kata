@@ -13,7 +13,7 @@ pnpm -r list --depth -1
 pnpm dev
 ```
 
-The API listens on port 8000 by default. Its empty router currently returns 404. Open the URL printed by Vite (normally http://localhost:5173). Stop both processes with Ctrl+C. To run them separately, use `pnpm --filter api dev` and `pnpm --filter web dev` in separate terminals.
+The API listens on port 8000 by default. Try /api/health and /api/ready. Open the URL printed by Vite (normally http://localhost:5173). Stop both processes with Ctrl+C. To run them separately, use `pnpm --filter api dev` and `pnpm --filter web dev` in separate terminals.
 
 ## API settings
 
@@ -31,7 +31,7 @@ If startup reports an invalid setting, check the named process value first, then
 
 - `apps/api` hosts HTTP routing, middleware and dependency wiring. `apps/web` contains the browser client.
 - `packages/contracts` is for browser-safe DTOs and schemas. `packages/services` owns use cases and repository interfaces.
-- `packages/repositories` will implement the interfaces with Prisma. `packages/db` will own the client, schema, migrations and seeds. These four packages currently contain manifests only.
+- `packages/repositories` implements the storage probe with Prisma. `packages/db` owns the generated client, schema and migrations. Keep this workspace and its dependencies available when running the built API with Node 24.
 - `packages/eslint-config` and `packages/typescript-config` provide shared tooling.
 
 ## Quality checks
@@ -112,6 +112,19 @@ For API configuration, Codex drafted the OpenSpec scenarios, wrote and ran faili
 The active Codex session is pending export. Before submission, preserve each complete tool-native history under [prompts/](prompts/) or include a permitted public share link. Only credentials, personal information and local paths may be redacted. Do not reformat, summarize or convert the exports.
 
 Personal reflection is pending author review.
+
+## Public operations
+
+See the [OpenAPI contract](docs/openapi.yaml). No cookies or login are needed.
+
+| Request         | Result                                                                                                                 |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| GET /api/health | 200 with {"status":"ok"} even during an outage                                                                         |
+| GET /api/ready  | 200 with {"status":"ready"} following a successful read-only schema check, otherwise 503 with {"status":"unavailable"} |
+
+Readiness checks all four tables on every request with a two-second budget and Cache-Control set to no-store. Missing credentials, failed access and an incomplete schema all keep the process live. A later successful check restores readiness.
+
+API failures use a JSON error object with a code and a safe message. Malformed JSON returns 400 INVALID_JSON, unmatched API paths return 404 NOT_FOUND and unexpected request failures return 500 INTERNAL_ERROR.
 
 ## Database tooling
 

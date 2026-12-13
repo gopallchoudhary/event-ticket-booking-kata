@@ -19,9 +19,7 @@ export const apiError: ErrorRequestHandler = (
     next(new Error("Internal server error."));
     return;
   }
-  response
-    .status(500)
-    .json({
-      error: { code: "INTERNAL_ERROR", message: "Internal server error." },
-    });
+  response.status(500).json({
+    error: { code: "INTERNAL_ERROR", message: "Internal server error." },
+  });
 };
