@@ -11,6 +11,7 @@ USER
 ADMIN
 }
 model User {
+bookings Booking[]
 sessions Session[]
 id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
 name String
@@ -41,6 +42,7 @@ THEATRE
 OTHER
 }
 model Event {
+bookings Booking[]
 id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
 eventCode String
 name String
@@ -54,4 +56,26 @@ createdAt DateTime @default(now()) @db.Timestamptz(3)
 updatedAt DateTime @default(now()) @db.Timestamptz(3)
 deletedAt DateTime? @db.Timestamptz(3)
 @@map("events")
+}
+enum BookingStatus {
+CONFIRMED
+CANCELLED
+}
+model Booking {
+id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+userId String @db.Uuid
+eventId String @db.Uuid
+user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+event Event @relation(fields:[eventId],references:[id],onDelete:Restrict)
+tickets Int
+ticketUnitPrice Decimal @db.Decimal
+totalPrice Decimal @db.Decimal
+status BookingStatus
+idempotencyKey String
+cancelledAt DateTime? @db.Timestamptz(3)
+bookedAt DateTime @default(now()) @db.Timestamptz(3)
+updatedAt DateTime @default(now()) @db.Timestamptz(3)
+@@index([userId, bookedAt, id])
+@@index([eventId,status])
+@@map("bookings")
 }
