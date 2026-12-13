@@ -55,13 +55,23 @@ export class PrismaSessions implements SessionRepository {
   }
   rotate(hash: string, next: Replacement): Promise<RotationResult> {
     return this.write(async (tx) => {
-      // Recheck expiry in a fresh statement after waiting for the session lock.
-      await tx.$queryRaw`SELECT id FROM sessions WHERE "refreshTokenHash"=${hash} FOR UPDATE`;
+      // Lock the session matching either the active or any retired refresh digest.
+      // Under Read Committed, a waiter blocked on the old active hash re-evaluates
+      // this predicate after commit and still matches via retiredRefreshTokenHashes.
+      const [locked] = await tx.$queryRaw<
+        { id: string; refreshTokenHash: string }[]
+      >`SELECT id,"refreshTokenHash" FROM sessions WHERE "refreshTokenHash"=${hash} OR ${hash}=ANY("retiredRefreshTokenHashes") FOR UPDATE`;
+      if (!locked) return { status: "invalid" };
+      if (locked.refreshTokenHash !== hash) {
+        await tx.$queryRaw`UPDATE sessions SET "revokedAt"=COALESCE("revokedAt",clock_timestamp()) WHERE id=${locked.id}::uuid`;
+        return { status: "reused" };
+      }
       const [row] = await tx.$queryRaw<
         (User & { sid: string; now: number; end: number })[]
       >`
-UPDATE sessions s SET "refreshTokenHash"=${next.hash}
-FROM users u WHERE s."userId"=u.id AND s."refreshTokenHash"=${hash}
+UPDATE sessions s SET "refreshTokenHash"=${next.hash},
+"retiredRefreshTokenHashes"=array_append(s."retiredRefreshTokenHashes",${hash})
+FROM users u WHERE s."userId"=u.id AND s.id=${locked.id}::uuid AND s."refreshTokenHash"=${hash}
 AND s."revokedAt" IS NULL AND s."expiresAt">clock_timestamp()
 RETURNING u.id,u.name,u.email,u.role::text,s.id AS sid,
 floor(extract(epoch FROM clock_timestamp()))::int AS now,
