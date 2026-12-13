@@ -32,3 +32,26 @@ it("isolates keys by mode and permits the disabled pair", () => {
   read.mockReturnValue("");
   expect(loadAuth({ ...prod, NODE_ENV: "test" })).toBeUndefined();
 });
+it.each([undefined, "", "f".repeat(63), "g".repeat(64)])(
+  "rejects malformed secret %#",
+  (JWT_ACCESS_SECRET) =>
+    expect(() => loadAuth({ ...prod, JWT_ACCESS_SECRET })).toThrow(
+      new Error("Invalid API setting: JWT_ACCESS_SECRET"),
+    ),
+);
+it.each([
+  undefined,
+  "",
+  "*",
+  "http://localhost",
+  "https://a/",
+  "https://a/path",
+  "https://x@y",
+  "https://a?q",
+  "https://a#b",
+  "https://a,https://b",
+])("rejects malformed origin %#", (WEB_ORIGIN) =>
+  expect(() => loadAuth({ ...prod, WEB_ORIGIN })).toThrow(
+    new Error("Invalid API setting: WEB_ORIGIN"),
+  ),
+);
