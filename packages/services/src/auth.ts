@@ -46,3 +46,16 @@ export class AuthFailure extends Error {
     super(code);
   }
 }
+export type Pair = {
+  hash: string;
+  now: number;
+  end: number;
+  access: string;
+  refresh: string;
+};
+export interface Issuer {
+  issue(sub: string, sid: string, now: number, end: number): Pair;
+}
+export interface SessionRepository {
+  start(user: User, tokens: Issuer): Promise<Pair>;
+}

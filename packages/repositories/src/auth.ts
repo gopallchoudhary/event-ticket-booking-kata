@@ -1,3 +1,5 @@
+import type { Issuer, SessionRepository } from "@repo/services";
+import { randomUUID } from "node:crypto";
 import { AuthFailure, type UserRepository, type User } from "@repo/services";
 import type { DatabaseClient } from "@repo/db";
 export class PrismaUsers implements UserRepository {
@@ -20,19 +22,24 @@ ON CONFLICT (lower(btrim(email))) DO NOTHING RETURNING id,name,email,role::text`
 }
 export type Tx = Pick<DatabaseClient, "user" | "session" | "$queryRaw">;
 export type Write = <T>(work: (tx: Tx) => Promise<T>) => Promise<T>;
-export class PrismaSessions {
+export class PrismaSessions implements SessionRepository {
   constructor(private readonly write: Write) {}
-  async start(
-    user: User,
-    tokens: {
-      issue(
-        sub: string,
-        sid: string,
-        now: number,
-        end: number,
-      ): { hash: string; now: number; end: number };
-    },
-  ) {
-    return tokens.issue(user.id, user.id, 1, 2);
+  start(user: User, tokens: Issuer) {
+    return this.write(async (tx) => {
+      const id = randomUUID(),
+        now = Math.floor(Date.now() / 1000),
+        end = now + 604800;
+      const pair = tokens.issue(user.id, id, now, end);
+      await tx.session.create({
+        data: {
+          id,
+          userId: user.id,
+          refreshTokenHash: pair.hash,
+          createdAt: new Date(now * 1000),
+          expiresAt: new Date(end * 1000),
+        },
+      });
+      return pair;
+    });
   }
 }
