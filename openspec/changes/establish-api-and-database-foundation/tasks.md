@@ -17,7 +17,7 @@ Check status, staged and unstaged diffs before each commit. Stage only related f
 
 - [x] 2.1 Test the migration command's target selection and refusal path before invoking Prisma. Verify an absent test credential, unexpected endpoint, wrong role, database or schema and failed identity query each prevent mutation. Use injected boundaries for these unit checks.
 - [x] 2.2 Wire explicit development and test commands to a single migration directory. Verify both selected identities read-only against isolated Compose projects and confirm an invalid selection exits nonzero without printing credentials. Document the commands and keep real configuration untracked.
-- [ ] 2.3 Prepare a test harness with real PostgreSQL connections, per-run identifiers and guaranteed teardown. Rehearse the identity preflight read-only against the test target and a disposable mismatched target. Keep mutation disabled until identity is confirmed.
+- [x] 2.3 Prepare a test harness with real PostgreSQL connections, per-run identifiers and guaranteed teardown. Rehearse the identity preflight read-only against the test target and a disposable mismatched target. Keep mutation disabled until identity is confirmed.
 
 ## 3. First migration and CI activation (DATA-01, DATA-02, WS-05, WS-06, VERIFY-07)
 
