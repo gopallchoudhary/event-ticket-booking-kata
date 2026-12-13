@@ -12,3 +12,4 @@ export class PrismaDatabaseProbe implements DatabaseProbe {
   }
 }
 export * from "./auth";
+export * from "./tx";

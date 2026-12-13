@@ -9,6 +9,7 @@ import {
   type User,
 } from "@repo/services";
 import type { DatabaseClient } from "@repo/db";
+import type { Write } from "./tx";
 export class PrismaUsers implements UserRepository {
   constructor(
     private readonly db: Pick<DatabaseClient, "$queryRaw">,
@@ -32,8 +33,6 @@ ON CONFLICT (lower(btrim(email))) DO NOTHING RETURNING id,name,email,role::text`
     return user;
   }
 }
-export type Tx = Pick<DatabaseClient, "user" | "session" | "$queryRaw">;
-export type Write = <T>(work: (tx: Tx) => Promise<T>) => Promise<T>;
 export class PrismaSessions implements SessionRepository {
   constructor(private readonly write: Write) {}
   revoke(proof: { sub: string; sid: string } | { hash: string }) {
