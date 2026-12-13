@@ -91,3 +91,13 @@ export const invalidPrices = [
   "-Infinity",
   "1.000",
 ];
+export const bookingSql =
+  'INSERT INTO bookings(id,"userId","eventId",tickets,"ticketUnitPrice","totalPrice",status,"idempotencyKey","cancelledAt") VALUES ($1,$2,$3,$4,19.99,$4::integer*19.99,$5,$6,$7)';
+export function booking(
+  user: string,
+  event: string,
+  key: string = id(),
+  bookingId: string = id(),
+) {
+  return [bookingId, user, event, 3, "CONFIRMED", key, null];
+}
