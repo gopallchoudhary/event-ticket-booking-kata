@@ -1,6 +1,6 @@
 # Event Ticket Booking System
 
-This Incubyte kata starts with a strict TypeScript workspace for an Express API and a React SPA. The API supports authentication, event management and search, ticket booking, booking history and cancellation. Event, booking and administration UI flows remain pending.
+This Incubyte kata starts with a strict TypeScript workspace for an Express API and a React SPA. The API supports authentication, event management and search, ticket booking, booking history and cancellation, while the SPA provides authentication flows, public hero event discovery, URL-synced catalog filtering, and event detail views (with booking checkout and admin management UI planned for Change 11).
 
 ## Local setup
 
@@ -117,6 +117,8 @@ For session security and web authentication (`implement-session-security`), Goog
 
 For event management, event search, ticket allocation, and booking management, OpenAI Codex CLI and Google Antigravity implemented the vertical slices through separate RED and GREEN commits (`implement-event-management` and `implement-booking-management`, where Codex completed Tasks 1.1–5.3 through `26e57c0` and Google Antigravity completed Task 5.4 documentation and Change 09 backend verification Tasks 6.1–6.2). See [event management verification](docs/event-management-verification.md), [event search verification](docs/event-search-verification.md), [ticket booking verification](docs/ticket-booking-verification.md), and [booking management verification](docs/booking-management-verification.md).
 
+For web authentication styling and public event catalog discovery (`build-web-authentication-and-events`), Google Antigravity reconciled the OpenSpec artifacts with `apps/web/DESIGN.md` and implemented Tailwind v4 `@theme` design tokens, offline `@fontsource/inter` and `@fontsource/jetbrains-mono` typography, shared UI primitives, scoped MSW helpers, `EventsApi`/TanStack Query hooks, `CatalogFilters` with URL search-param synchronization, `EventsPage`, `EventDetailPage`, `TopNav`/`SiteFooter`, and auth page chrome continuity with `LoginPage` return-path validation across separate RED and GREEN commits. See [web authentication and events verification](docs/web-authentication-and-events-verification.md).
+
 Both the OpenAI Codex CLI sessions and the active Google Antigravity session are pending export under [prompts/](prompts/) (which currently contains only `.gitkeep`). Before submission, preserve each complete tool-native history under [prompts/](prompts/) or include a permitted public share link. Only credentials, personal information and local paths may be redacted. Do not reformat, summarize or convert the exports.
 
 Personal reflection is pending author review.
@@ -165,6 +167,15 @@ POST /api/auth/refresh with the current refresh cookie to replace both credentia
 POST /api/auth/logout revokes the current session and clears both cookie paths with 204. A valid access token takes priority. With absent or expired access the current refresh token identifies the session. Invalid proof returns 401 UNAUTHENTICATED. Session checks after revocation immediately reject even an unexpired JWT. Other devices remain signed in.
 
 The React client uses Axios with credentials, one shared refresh promise per instance and a same-origin Web Lock (`ticket-session-refresh`) across tabs when available. It rechecks `/api/auth/me` after acquiring the lock, broadcasts only session state notices over `BroadcastChannel("ticket-auth-channel")`, retries a failed protected operation at most once and excludes `/auth/` calls from automatic refresh interception. No tokens are stored in `localStorage` or `sessionStorage`. Logout runs under the same session lock and broadcasts `LOGOUT` across tabs.
+
+## Web SPA routes
+
+The Vite + React SPA bundles offline `@fontsource/inter` and `@fontsource/jetbrains-mono` typography and serves both public catalog views and protected session surfaces:
+
+- `/` and `/events`: Public hero discovery band, category pill tabs, URL-synchronized multi-criteria catalog search (`q`, literal `name`/`venue`, `minPrice`/`maxPrice`, timezone-aware `from`/`to`, `includePast`), and responsive event cards.
+- `/events/:id`: Client UUID-gated single-event detail view showing schedule, venue, canonical `ticketPrice`, remaining capacity or `Sold out`, and sign-in return CTA.
+- `/login` and `/register`: Account sign-in (validating safe internal `state.from` targets) and registration flows.
+- `/dashboard` and `/admin`: Cookie-authenticated user dashboard and `ADMIN`-guarded administrator workspace (`ProtectedRoute`).
 
 ## Event management
 
