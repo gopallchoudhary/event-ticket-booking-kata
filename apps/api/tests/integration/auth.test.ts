@@ -117,3 +117,32 @@ it("registers without login and rejects duplicate or privileged submissions", ()
         .passwordHash,
     ).toBe(user.passwordHash);
   }));
+import { transaction } from "./fixtures";
+import { waitForBlocked } from "./auth-fixture";
+it("serializes concurrent normalized registrations", async () => {
+  const data = account();
+  await withAccount(data, async (db) => {
+    const api = request(appFor(db));
+    const pending: Promise<request.Response>[] = [];
+    try {
+      await transaction(async (c) => {
+        await c.query("LOCK TABLE users IN SHARE MODE");
+        for (const email of [data.email, " " + data.email.toUpperCase() + " "])
+          pending.push(
+            api
+              .post("/api/auth/register")
+              .set(headers)
+              .send({ ...data, email })
+              .then((r) => r),
+          );
+        await waitForBlocked(c, 2);
+      });
+      expect((await Promise.all(pending)).map((r) => r.status).sort()).toEqual([
+        201, 409,
+      ]);
+      expect(await db.user.count({ where: { email: data.email } })).toBe(1);
+    } finally {
+      await Promise.allSettled(pending);
+    }
+  });
+}, 10000);

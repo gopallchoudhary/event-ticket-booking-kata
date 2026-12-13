@@ -31,3 +31,15 @@ export async function withAccount(
     }
   }
 }
+import { type Connection } from "./fixtures";
+export async function waitForBlocked(c: Connection, count: number) {
+  const limit = Date.now() + 2500;
+  while (Date.now() < limit) {
+    await c.query("SELECT pg_stat_clear_snapshot()");
+    const r = await c.query(
+      "SELECT pid FROM pg_stat_activity WHERE pg_backend_pid()=ANY(pg_blocking_pids(pid))",
+    );
+    if (r.rowCount === count) return;
+  }
+  throw Error("Expected blocked database connections");
+}
