@@ -1,12 +1,19 @@
-import { type DatabaseClient, identitySql } from "@repo/db";
-import { PrismaSessions, PrismaUsers, type Write } from "@repo/repositories";
+import type { DatabaseClient } from "@repo/db";
+import { PrismaSessions, PrismaUsers } from "@repo/repositories";
 import { Authentication, Sessions } from "@repo/services";
 import type { Router } from "express";
-import { checkIdentity, type Identity } from "../../config/database-target";
+import { createDbWrite } from "../../common/utils/db-write";
 import { AuthController } from "./auth.controller";
 import { passwords } from "./auth.passwords";
 import { createAuthRoutes } from "./auth.routes";
 import { Tokens } from "./auth.tokens";
+
+export function createSessionsService(secret: string, db: DatabaseClient) {
+  return new Sessions(
+    new PrismaSessions(createDbWrite(db)),
+    new Tokens(secret),
+  );
+}
 
 export function createAuthModule(
   auth?: { origin: string; secret: string },
@@ -14,21 +21,8 @@ export function createAuthModule(
 ): Router {
   if (!auth || !db) return createAuthRoutes(auth);
 
-  const write: Write = (work) =>
-    db.$transaction(async (tx) => {
-      if (process.env.NODE_ENV === "test") {
-        checkIdentity(
-          "test",
-          (await tx.$queryRawUnsafe<Identity[]>(identitySql))[0]!,
-        );
-      }
-      return work(tx);
-    });
-
-  const sessions = new Sessions(
-    new PrismaSessions(write),
-    new Tokens(auth.secret),
-  );
+  const write = createDbWrite(db);
+  const sessions = createSessionsService(auth.secret, db);
   const controller = new AuthController(
     new Authentication(new PrismaUsers(db, write), passwords),
     sessions,
