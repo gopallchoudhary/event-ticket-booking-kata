@@ -50,6 +50,6 @@ export interface CancellationService {
 export class Cancellations implements CancellationService {
   constructor(private readonly repo: CancellationRepository) {}
   async cancel(owner: string, id: string): Promise<BookingRecord> {
-    throw Error("Unavailable");
+    return this.repo.cancelOwned(owner, id);
   }
 }
