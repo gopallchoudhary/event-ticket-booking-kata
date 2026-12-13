@@ -4,7 +4,9 @@ import { createClient, identitySql } from "@repo/db";
 import { PrismaEvents } from "@repo/repositories";
 import { createApp } from "../../src/app";
 import { checkIdentity, type Identity } from "../../src/config/database-target";
-import { id, testUrl, transaction, verify } from "./fixtures";
+import { passwords } from "../../src/modules/auth/auth.passwords";
+import { account, withAccount } from "./auth-fixture";
+import { booking, bookingSql, id, testUrl, transaction, verify } from "./fixtures";
 
 async function cleanupEvents(ids: string[], userIds: string[] = []) {
   if (ids.length === 0 && userIds.length === 0) return;
@@ -117,4 +119,291 @@ it("serves public active event catalog filtering and single-event lookup without
     await db.$disconnect();
     await cleanupEvents(createdIds);
   }
+});
+
+const origin = "http://localhost:5173";
+const authSettings = { origin, secret: "e".repeat(64) };
+const csrfHeaders = { Origin: origin, "X-CSRF-Protection": "1" };
+
+it("enforces CSRF/origin, JSON content-type, authentication, ADMIN role, and fail-closed 503 on mutations", async () => {
+  const userAcct = account();
+  const adminAcct = account();
+  const createdIds: string[] = [];
+
+  await withAccount(userAcct, async () => {
+    await withAccount(adminAcct, async (db) => {
+      const api = request(createApp(undefined, authSettings, db));
+      const noAuthApi = request(createApp(undefined, undefined, db));
+      const downStorage = createClient(
+        "postgresql://tickets_test:bad@127.0.0.1:59999/tickets_test",
+      );
+      try {
+        // When auth is disabled cleanly, admin write routes fail closed with 503 AUTH_UNAVAILABLE.
+        for (const call of [
+          noAuthApi.post("/api/events").set(csrfHeaders).send({}),
+          noAuthApi.patch(`/api/events/${id()}`).set(csrfHeaders).send({}),
+          noAuthApi.post(`/api/events/${id()}/seats`).set(csrfHeaders).send({}),
+          noAuthApi.delete(`/api/events/${id()}`).set(csrfHeaders),
+        ]) {
+          const disabledRes = await call;
+          expect(disabledRes.status).toBe(503);
+          expect(disabledRes.body.error.code).toBe("AUTH_UNAVAILABLE");
+        }
+
+        // Seed USER via API register + ADMIN via DB with hashed password.
+        await api
+          .post("/api/auth/register")
+          .set(csrfHeaders)
+          .send(userAcct)
+          .expect(201);
+
+        const adminHash = await passwords.hash(adminAcct.password);
+        await db.$executeRaw`
+          INSERT INTO users(name, email, "passwordHash", role)
+          VALUES (${adminAcct.name}, ${adminAcct.email}, ${adminHash}, 'ADMIN'::"Role")
+        `;
+
+        const userAgent = request.agent(api.app);
+        const adminAgent = request.agent(api.app);
+        await userAgent
+          .post("/api/auth/login")
+          .set(csrfHeaders)
+          .send({ email: userAcct.email, password: userAcct.password })
+          .expect(200);
+        await adminAgent
+          .post("/api/auth/login")
+          .set(csrfHeaders)
+          .send({ email: adminAcct.email, password: adminAcct.password })
+          .expect(200);
+
+        const missingId = id();
+        // CSRF rejection BEFORE auth/dispatch.
+        for (const reqCall of [
+          adminAgent.post("/api/events").send({}),
+          adminAgent
+            .patch(`/api/events/${missingId}`)
+            .set({ Origin: "https://evil.test", "X-CSRF-Protection": "1" })
+            .send({}),
+          adminAgent
+            .post(`/api/events/${missingId}/seats`)
+            .set({ Origin: origin, "X-CSRF-Protection": "0" })
+            .send({}),
+          adminAgent
+            .delete(`/api/events/${missingId}`)
+            .set({ "X-CSRF-Protection": "1" }),
+        ]) {
+          const csrfRes = await reqCall;
+          expect(csrfRes.status).toBe(403);
+          expect(csrfRes.body.error.code).toBe("CSRF_REJECTED");
+          expect(csrfRes.headers["cache-control"]).toBe("no-store");
+        }
+
+        // Non-JSON rejection on body mutations.
+        const mediaRes = await adminAgent
+          .post("/api/events")
+          .set(csrfHeaders)
+          .set("Content-Type", "text/plain")
+          .send("invalid");
+        expect(mediaRes.status).toBe(415);
+        expect(mediaRes.body.error.code).toBe("UNSUPPORTED_MEDIA_TYPE");
+
+        // Anonymous callers -> 401 UNAUTHENTICATED; USER role -> 403 FORBIDDEN.
+        for (const call of [
+          api.post("/api/events").set(csrfHeaders).send({}),
+          api.patch(`/api/events/${missingId}`).set(csrfHeaders).send({}),
+          api.post(`/api/events/${missingId}/seats`).set(csrfHeaders).send({}),
+          api.delete(`/api/events/${missingId}`).set(csrfHeaders),
+        ]) {
+          const anonRes = await call;
+          expect(anonRes.status).toBe(401);
+          expect(anonRes.body.error.code).toBe("UNAUTHENTICATED");
+        }
+
+        for (const call of [
+          userAgent.post("/api/events").set(csrfHeaders).send({}),
+          userAgent
+            .patch(`/api/events/${missingId}`)
+            .set(csrfHeaders)
+            .send({}),
+          userAgent
+            .post(`/api/events/${missingId}/seats`)
+            .set(csrfHeaders)
+            .send({}),
+          userAgent.delete(`/api/events/${missingId}`).set(csrfHeaders),
+        ]) {
+          const forbiddenRes = await call;
+          expect(forbiddenRes.status).toBe(403);
+          expect(forbiddenRes.body.error.code).toBe("FORBIDDEN");
+        }
+
+        // Database outage -> 503 EVENTS_UNAVAILABLE without leaking internals.
+        const downApi = request(createApp(undefined, authSettings, downStorage));
+        const downRes = await downApi.get("/api/events");
+        expect(downRes.status).toBe(503);
+        expect(downRes.body.error.code).toBe("EVENTS_UNAVAILABLE");
+        expect(JSON.stringify(downRes.body)).not.toContain("59999");
+      } finally {
+        await downStorage.$disconnect();
+        await cleanupEvents(createdIds);
+      }
+    });
+  });
+});
+
+it("executes ADMIN create, update, add-seats, soft-delete, and concurrent HTTP contention against real PostgreSQL", async () => {
+  const adminAcct = account();
+  const createdIds: string[] = [];
+  const prefix = id().slice(0, 8);
+
+  await withAccount(adminAcct, async (db) => {
+    const app = createApp(undefined, authSettings, db);
+    const adminAgent = request.agent(app);
+    try {
+      const adminHash = await passwords.hash(adminAcct.password);
+      await db.$executeRaw`
+        INSERT INTO users(name, email, "passwordHash", role)
+        VALUES (${adminAcct.name}, ${adminAcct.email}, ${adminHash}, 'ADMIN'::"Role")
+      `;
+
+      await adminAgent
+        .post("/api/auth/login")
+        .set(csrfHeaders)
+        .send({ email: adminAcct.email, password: adminAcct.password })
+        .expect(200);
+
+      const payload = {
+        eventCode: `HTTP-${prefix}`,
+        name: "Annual Gala",
+        venue: "Grand Hall",
+        category: "THEATRE",
+        dateTime: "2031-07-01T19:00:00.000Z",
+        ticketPrice: 75.5,
+        totalSeats: 20,
+      };
+
+      const badDate = await adminAgent
+        .post("/api/events")
+        .set(csrfHeaders)
+        .send({ ...payload, dateTime: "2020-01-01T00:00:00.000Z" });
+      expect(badDate.status).toBe(400);
+      expect(badDate.body.error.code).toBe("VALIDATION_ERROR");
+
+      const created = await adminAgent
+        .post("/api/events")
+        .set(csrfHeaders)
+        .send(payload);
+      expect(created.status).toBe(201);
+      expect(created.headers["cache-control"]).toBe("no-store");
+      expect(created.body).toMatchObject({
+        eventCode: `HTTP-${prefix}`,
+        name: "Annual Gala",
+        ticketPrice: "75.50",
+        totalSeats: 20,
+        seatsAvailable: 20,
+      });
+      createdIds.push(created.body.id);
+
+      // Concurrent duplicate eventCode registration -> [201, 409].
+      const raceCode = `RACE-${prefix}`;
+      const [r1, r2] = await Promise.all([
+        adminAgent
+          .post("/api/events")
+          .set(csrfHeaders)
+          .send({ ...payload, eventCode: raceCode }),
+        adminAgent
+          .post("/api/events")
+          .set(csrfHeaders)
+          .send({ ...payload, eventCode: ` ${raceCode.toLowerCase()} ` }),
+      ]);
+      for (const r of [r1, r2]) {
+        if (r.status === 201) createdIds.push(r.body.id);
+      }
+      expect([r1.status, r2.status].sort()).toEqual([201, 409]);
+
+      // Reject generic PATCH attempting to change inventory.
+      const badPatch = await adminAgent
+        .patch(`/api/events/${created.body.id}`)
+        .set(csrfHeaders)
+        .send({ seatsAvailable: 99 });
+      expect(badPatch.status).toBe(400);
+      expect(badPatch.body.error.code).toBe("VALIDATION_ERROR");
+
+      const patched = await adminAgent
+        .patch(`/api/events/${created.body.id}`)
+        .set(csrfHeaders)
+        .send({ name: "Updated Gala", ticketPrice: "80" });
+      expect(patched.status).toBe(200);
+      expect(patched.body).toMatchObject({
+        id: created.body.id,
+        name: "Updated Gala",
+        ticketPrice: "80.00",
+        totalSeats: 20,
+        seatsAvailable: 20,
+      });
+
+      // Concurrent add-seats via HTTP -> [200, 200] with exact sum +8.
+      const [s1, s2] = await Promise.all([
+        adminAgent
+          .post(`/api/events/${created.body.id}/seats`)
+          .set(csrfHeaders)
+          .send({ quantity: 3 }),
+        adminAgent
+          .post(`/api/events/${created.body.id}/seats`)
+          .set(csrfHeaders)
+          .send({ quantity: 5 }),
+      ]);
+      expect([s1.status, s2.status]).toEqual([200, 200]);
+
+      const afterSeats = await request(app).get(`/api/events/${created.body.id}`);
+      expect(afterSeats.status).toBe(200);
+      expect(afterSeats.body).toMatchObject({
+        totalSeats: 28,
+        seatsAvailable: 28,
+      });
+
+      // Past event seat addition -> 409 EVENT_ALREADY_STARTED.
+      const pastId = id();
+      createdIds.push(pastId);
+      await db.$executeRaw`
+        INSERT INTO events(id, "eventCode", name, venue, category, "dateTime", "ticketPrice", "totalSeats", "seatsAvailable")
+        VALUES (${pastId}::uuid, ${`PAST-HTTP-${prefix}`}, 'Past', 'Room', 'OTHER', clock_timestamp() - interval '1 minute', 10.00, 10, 10)
+      `;
+      const startedRes = await adminAgent
+        .post(`/api/events/${pastId}/seats`)
+        .set(csrfHeaders)
+        .send({ quantity: 2 });
+      expect(startedRes.status).toBe(409);
+      expect(startedRes.body.error.code).toBe("EVENT_ALREADY_STARTED");
+
+      // Soft delete blocked when CONFIRMED booking exists, allowed without confirmed booking.
+      const adminRow = await db.user.findFirstOrThrow({
+        where: { email: adminAcct.email },
+      });
+      await db.$executeRawUnsafe(
+        bookingSql,
+        ...booking(adminRow.id, created.body.id),
+      );
+      const blockedDel = await adminAgent
+        .delete(`/api/events/${created.body.id}`)
+        .set(csrfHeaders);
+      expect(blockedDel.status).toBe(409);
+      expect(blockedDel.body.error.code).toBe("EVENT_HAS_CONFIRMED_BOOKINGS");
+
+      const okDel = await adminAgent
+        .delete(`/api/events/${pastId}`)
+        .set(csrfHeaders);
+      expect(okDel.status).toBe(204);
+      expect(okDel.text).toBe("");
+
+      await request(app).get(`/api/events/${pastId}`).expect(404);
+      const reuseDeleted = await adminAgent
+        .post("/api/events")
+        .set(csrfHeaders)
+        .send({ ...payload, eventCode: `past-http-${prefix}` });
+      expect(reuseDeleted.status).toBe(409);
+      expect(reuseDeleted.body.error.code).toBe("EVENT_CODE_TAKEN");
+    } finally {
+      await cleanupEvents(createdIds);
+    }
+  });
 });
