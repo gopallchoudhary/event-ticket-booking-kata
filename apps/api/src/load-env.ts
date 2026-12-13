@@ -17,5 +17,6 @@ export function loadEnv(input: NodeJS.ProcessEnv) {
   const { NODE_ENV } = createEnv({ NODE_ENV: input.NODE_ENV });
   if (NODE_ENV === "production") return createEnv(input);
   const file = NODE_ENV === "test" ? "../.env.test" : "../.env";
-  return createEnv({ NODE_ENV, PORT: readPort(file) });
+  const filePort = readPort(file);
+  return createEnv({ NODE_ENV, PORT: input.PORT ?? filePort });
 }
