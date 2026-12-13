@@ -51,6 +51,10 @@ export async function trial(
         other,
       ]);
       await c.query("DELETE FROM events WHERE id IN ($1,$2)", [eventId, other]);
+      await c.query('DELETE FROM sessions WHERE "userId" IN ($1,$2)', [
+        userId,
+        second,
+      ]);
       await c.query("DELETE FROM users WHERE id IN ($1,$2)", [userId, second]);
     }, true);
   }
