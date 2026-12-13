@@ -82,3 +82,20 @@ it("enforces inventory bounds and indexes upcoming active events", () =>
       ),
     });
   }));
+import { invalidPrices } from "./fixtures";
+it("stores exact prices and rejects excess precision before rounding", () =>
+  transaction(async (c) => {
+    const event = await addEvent(c);
+    const update =
+      'UPDATE events SET "ticketPrice"=$1 WHERE id=$2 RETURNING "ticketPrice"';
+    for (const price of ["0", "19.99"])
+      expect((await c.query(update, [price, event])).rows).toEqual([
+        { ticketPrice: price },
+      ]);
+    for (const price of invalidPrices)
+      await rejects(c, update, [price, event], "23514");
+    expect(
+      (await c.query('SELECT "ticketPrice" FROM events WHERE id=$1', [event]))
+        .rows,
+    ).toEqual([{ ticketPrice: "19.99" }]);
+  }));

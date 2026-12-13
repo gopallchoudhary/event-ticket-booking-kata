@@ -83,3 +83,11 @@ export async function addEvent(
   await c.query(eventSql, [event, event, category]);
   return event;
 }
+export const invalidPrices = [
+  "1.005",
+  "-1",
+  "NaN",
+  "Infinity",
+  "-Infinity",
+  "1.000",
+];
