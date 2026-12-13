@@ -14,7 +14,13 @@ export function createEventsModule(
 ): Router {
   const router = Router();
   if (auth) {
-    router.use(createCors(auth.origin, ["GET", "POST", "PATCH", "DELETE"]));
+    router.use(
+      createCors(
+        auth.origin,
+        ["GET", "POST", "PATCH", "DELETE"],
+        ["Idempotency-Key"],
+      ),
+    );
   }
 
   if (!db) {

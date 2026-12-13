@@ -40,7 +40,7 @@ Use a known blocking transaction or an explicit barrier. Observe the relevant Po
 
 ## 5. Authenticated HTTP delivery
 
-- [ ] 5.1 BOOK-01 — Drive the event preflight in `apps/api/tests/unit/event-http.test.ts` and the composed router. Verify credentialed OPTIONS for the exact origin and the three required headers, rejection of other origins and unchanged authentication CORS.
+- [x] 5.1 BOOK-01 — Drive the event preflight in `apps/api/tests/unit/event-http.test.ts` and the composed router. Verify credentialed OPTIONS for the exact origin and the three required headers, rejection of other origins and unchanged authentication CORS.
 - [ ] 5.2 BOOK-01/07 — Drive route guards and unavailable branches in `booking-routes.test.ts`. Verify CSRF, missing/invalid/expired/revoked sessions including replays, omitted database or auth settings, safe error envelopes and no dispatch on rejection. Keep the four EVT-08 administration routes ADMIN-only.
 - [ ] 5.3 BOOK-02 — Drive HTTP validation of UUID, body and raw header multiplicity. Verify 400 and 415 cases, malformed JSON, attempted owner injection, no-store headers and unchanged persisted state. Check errors omit keys, credentials and database details.
 - [ ] 5.4 BOOK-01/03 — Wire the booking module, controller and service at the API composition root. Exercise real USER and ADMIN sessions through Supertest. Verify 201, exact owner and snapshot DTO, no-store, one row and one deduction. Preserve public event reads.
