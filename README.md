@@ -218,3 +218,7 @@ A new booking returns 201. Example response for a 19.99 ticket
 ```
 
 Repeating this request returns 200 with the current status and original price snapshot, even after sellout or start. Changing the event or quantity on that key returns 409 IDEMPOTENCY_CONFLICT. A rejected request with no committed booking consumes no key. Insufficient seats or an event already started returns 409. Missing or deleted events return 404. Invalid fields or a missing key return 400, for example `{"error":{"code":"VALIDATION_ERROR","message":"Invalid booking key."}}`. See the OpenAPI operation for authentication and availability errors.
+
+## My bookings
+
+Send the access cookie with `GET /api/bookings/me` without query parameters. An empty history returns `{"bookings":[]}`. Results include only your bookings, newest first, then descending booking ID. Each includes original prices, the current event summary and a read-time `canCancel` hint. A 503 indicates unavailable history.

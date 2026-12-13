@@ -7,6 +7,19 @@ info:
     Authentication responses and authenticated event mutations use Cache-Control no-store.
   version: 1.0.0
 paths:
+  /api/bookings/me:
+    get:
+      summary: List my bookings newest first, including cancelled bookings
+      security: [{ Access: [] }]
+      responses:
+        "200":
+          description: Private history with current event details and original prices
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookingHistory" }
+        "400": { description: VALIDATION_ERROR }
+        "401": { description: UNAUTHENTICATED }
+        "503": { description: AUTH_UNAVAILABLE or EVENTS_UNAVAILABLE }
   /api/events:
     get: &catalogRead
       security: []

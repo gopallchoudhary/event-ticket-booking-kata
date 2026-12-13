@@ -59,7 +59,10 @@ export const errorMiddleware: ErrorRequestHandler = (
       );
       return;
     }
-    if (request.originalUrl.startsWith("/api/events")) {
+    if (
+      request.originalUrl.startsWith("/api/events") ||
+      request.originalUrl.startsWith("/api/bookings")
+    ) {
       sendApiError(
         response,
         503,
