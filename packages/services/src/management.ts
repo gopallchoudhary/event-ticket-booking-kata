@@ -4,5 +4,5 @@ export function canCancel(
   deleted: boolean,
   at: Date,
 ) {
-  return true;
+  return status === "CONFIRMED" && !deleted && Date.parse(start) > at.getTime();
 }
