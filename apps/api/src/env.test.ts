@@ -47,3 +47,14 @@ it.each(["0", "000", "999999999999999999999"])(
     expect(() => createEnv({ PORT })).toThrow();
   },
 );
+
+it.each(["development", "test", "production"])(
+  "preserves %s mode",
+  (NODE_ENV) => {
+    expect(createEnv({ NODE_ENV })).toMatchObject({ NODE_ENV });
+  },
+);
+
+it.each(["", " test", "Test", "staging"])("rejects mode %j", (NODE_ENV) => {
+  expect(() => createEnv({ NODE_ENV })).toThrow();
+});
