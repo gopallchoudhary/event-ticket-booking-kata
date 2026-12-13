@@ -22,3 +22,22 @@ it("allows a missing development file", () => {
   });
   expect(loadEnv({ NODE_ENV: "development" }).PORT).toBe(8000);
 });
+
+it("uses only the test file, even when missing", () => {
+  readFileSync.mockImplementation((url: URL) =>
+    url.pathname.endsWith(".env.test") ? "PORT=82" : "PORT=81",
+  );
+  expect(loadEnv({ NODE_ENV: "test" }).PORT).toBe(82);
+  readFileSync.mockImplementationOnce(() => {
+    throw Object.assign(new Error(), { code: "ENOENT" });
+  });
+  expect(loadEnv({ NODE_ENV: "test" }).PORT).toBe(8000);
+  expect(readFileSync).toHaveBeenCalledTimes(2);
+});
+
+it("never reads files for production or invalid modes", () => {
+  readFileSync.mockReturnValue("PORT=invalid");
+  expect(loadEnv({ NODE_ENV: "production" }).PORT).toBe(8000);
+  expect(() => loadEnv({ NODE_ENV: "other" })).toThrow(/NODE_ENV/);
+  expect(readFileSync).not.toHaveBeenCalled();
+});
