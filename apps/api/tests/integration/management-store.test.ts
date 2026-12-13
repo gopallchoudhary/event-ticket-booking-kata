@@ -119,3 +119,28 @@ it("releases the exact quantity once and preserves history", () =>
     expect((await book({ userId: second })).booking).toEqual(other.booking);
     await inventory(db, input.eventId, 4, 1);
   }));
+
+it("prioritizes repeats over deletion and rejects late first attempts", () =>
+  trial(async ({ input, db, book, other, events }) => {
+    const repo = cancellations(db);
+    const { booking } = await book();
+    const cancel = () => repo.cancelOwned(input.userId, booking.id);
+    const original = await cancel();
+    for (const deleted of [false, true]) {
+      if (deleted) await events.softDelete(input.eventId);
+      await expect(cancel()).rejects.toMatchObject({
+        code: "BOOKING_ALREADY_CANCELLED",
+      });
+      expect((await book()).booking).toEqual(original);
+      await inventory(db, input.eventId, 4, 0);
+    }
+    const late = await book({ eventId: other, key: id() });
+    await db.event.update({
+      where: { id: other },
+      data: { dateTime: new Date(0) },
+    });
+    await expect(
+      repo.cancelOwned(input.userId, late.booking.id),
+    ).rejects.toMatchObject({ code: "EVENT_ALREADY_STARTED" });
+    await inventory(db, other, 2, 1);
+  }));
