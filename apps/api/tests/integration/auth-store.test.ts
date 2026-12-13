@@ -134,3 +134,79 @@ it("creates independent fixed sessions and rolls back interrupted writes", async
     );
   });
 });
+it("records retired hashes and commits session revocation on token reuse", async () => {
+  const data = account();
+  await withAccount(data, async (db) => {
+    const write: Write = (work) =>
+      db.$transaction(async (tx) => {
+        checkIdentity(
+          "test",
+          (await tx.$queryRawUnsafe<Identity[]>(identitySql))[0]!,
+        );
+        return work(tx);
+      });
+    const user = await write((tx) =>
+      new PrismaUsers(tx, (work) => work(tx)).create({
+        name: data.name,
+        email: data.email,
+        role: "USER",
+        passwordHash: "marker",
+      }),
+    );
+    const sessions = new PrismaSessions(write);
+    const tokens = new Tokens("ab".repeat(32));
+    const deviceA = await sessions.start(user, tokens);
+    const deviceB = await sessions.start(user, tokens);
+
+    const rot1 = await sessions.rotate(deviceA.hash, tokens.replacement());
+    expect(rot1.status).toBe("rotated");
+    if (rot1.status !== "rotated") throw Error("expected rotated");
+    const rot2 = await sessions.rotate(rot1.pair.hash, tokens.replacement());
+    expect(rot2.status).toBe("rotated");
+    if (rot2.status !== "rotated") throw Error("expected rotated");
+
+    const afterRot2 = await db.session.findUniqueOrThrow({
+      where: { refreshTokenHash: rot2.pair.hash },
+    });
+    expect(afterRot2.retiredRefreshTokenHashes).toEqual([
+      deviceA.hash,
+      rot1.pair.hash,
+    ]);
+
+    const badReplacement = tokens.replacement();
+    await expect(
+      sessions.rotate(rot2.pair.hash, {
+        ...badReplacement,
+        issue: () => {
+          throw Error("signing failure");
+        },
+      }),
+    ).rejects.toThrow("signing failure");
+
+    const afterRollback = await db.session.findUniqueOrThrow({
+      where: { id: afterRot2.id },
+    });
+    expect(afterRollback.refreshTokenHash).toBe(rot2.pair.hash);
+    expect(afterRollback.retiredRefreshTokenHashes).toEqual([
+      deviceA.hash,
+      rot1.pair.hash,
+    ]);
+
+    const replay = await sessions.rotate(deviceA.hash, tokens.replacement());
+    expect(replay).toEqual({ status: "reused" });
+
+    const revoked = await db.session.findUniqueOrThrow({
+      where: { id: afterRot2.id },
+    });
+    expect(revoked.revokedAt).not.toBeNull();
+    expect(await sessions.rotate(rot2.pair.hash, tokens.replacement())).toEqual(
+      { status: "invalid" },
+    );
+
+    const deviceBNext = await sessions.rotate(
+      deviceB.hash,
+      tokens.replacement(),
+    );
+    expect(deviceBNext.status).toBe("rotated");
+  });
+});
