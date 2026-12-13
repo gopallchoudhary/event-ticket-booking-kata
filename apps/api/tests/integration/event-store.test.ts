@@ -192,6 +192,36 @@ it("includes the maximum ticket price and supports exact ranges", async () => {
   });
 });
 
+it("reads committed prices without waiting for a locked event", async () => {
+  await withSearchEvents(async (store, q, ids) => {
+    const query = { q, minPrice: "9.99", maxPrice: "9.99" };
+    const before = await store.list(query);
+    expect(before.map((row) => row.id)).toEqual([ids[1]]);
+    await transaction(async (writer) => {
+      const update = await writer.query(
+        'UPDATE events SET "ticketPrice" = 99 WHERE id = $1',
+        [ids[1]],
+      );
+      expect(update.rowCount).toBe(1);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const deadline = new Promise<never>((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error("Search blocked by price update")),
+            2000,
+          );
+        });
+        expect(await Promise.race([store.list(query), deadline])).toEqual(
+          before,
+        );
+      } finally {
+        clearTimeout(timer);
+      }
+    });
+    expect(await store.list(query)).toEqual(before);
+  });
+});
+
 it("lists only active upcoming events unless includePast=true, escapes search wildcards, and sorts deterministically", async () => {
   const db = createClient(testUrl);
   const createdIds: string[] = [];

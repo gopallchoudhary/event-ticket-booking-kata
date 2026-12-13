@@ -210,6 +210,93 @@ it("keeps sold-out events, tie order and visibility consistent across catalog pa
   }
 });
 
+it("combines all filters on both public paths with inclusive offsets", async () => {
+  const db = createClient(testUrl);
+  const prefix = id();
+  const start = "2040-06-01T18:00:00Z";
+  const base = {
+    name: "Jazz Night",
+    venue: "Civic Hall",
+    category: "CONCERT",
+    dateTime: new Date(start),
+    ticketPrice: "20.00",
+  };
+  const rows = [
+    {},
+    { name: "Blues" },
+    { venue: "Arena" },
+    { category: "OTHER" },
+    { dateTime: new Date("2040-06-01T18:00:00.001Z") },
+    { ticketPrice: "20.01" },
+    { ticketPrice: "14.99" },
+    {},
+  ].map((change, i) => ({
+    ...base,
+    ...change,
+    id: id(),
+    eventCode: prefix + (i === 7 ? "-other" : "-JN-" + i),
+  }));
+  const ids = rows.map((row) => row.id);
+  try {
+    await transaction(async (c) => {
+      for (const row of rows)
+        await c.query(
+          `INSERT INTO events(id,"eventCode",name,venue,category,"dateTime","ticketPrice","totalSeats","seatsAvailable") VALUES($1,$2,$3,$4,$5,$6,$7,1,1)`,
+          [
+            row.id,
+            row.eventCode,
+            row.name,
+            row.venue,
+            row.category,
+            row.dateTime,
+            row.ticketPrice,
+          ],
+        );
+    }, true);
+    const snapshot = () =>
+      db.event.findMany({ where: { id: { in: ids } }, orderBy: { id: "asc" } });
+    const before = await snapshot();
+    const api = request(createApp(undefined, undefined, db));
+    const filters = {
+      q: prefix + "-jn",
+      name: "jazz",
+      venue: "hall",
+      category: "CONCERT",
+      from: start,
+      to: "2040-06-01T19:00:00+01:00",
+      minPrice: "15",
+      maxPrice: "20",
+    };
+    for (const path of catalogPaths) {
+      const response = await api.get(path).query(filters).expect(200);
+      expect(response.body.events).toEqual([
+        expect.objectContaining({ id: ids[0], ticketPrice: "20.00" }),
+      ]);
+      await api
+        .get(path)
+        .query({ ...filters, venue: "missing" })
+        .expect(200, { events: [] });
+      for (const invalid of [
+        "minPrice=1.001",
+        "category=concert",
+        "from=2040-01-01T10:00:00",
+        "from=2040-01-02T00:00:00Z&to=2040-01-01T00:00:00Z",
+        "minPrice=10&maxPrice=9.99",
+        "minPrice=1&minPrice=2",
+        "unknown=1",
+        "includePast=yes",
+      ]) {
+        const bad = await api.get(path + "?" + invalid).expect(400);
+        expect(bad.body.error.code).toBe("VALIDATION_ERROR");
+      }
+    }
+    expect(await snapshot()).toEqual(before);
+  } finally {
+    await db.$disconnect();
+    await cleanupEvents(ids);
+  }
+});
+
 const origin = "http://localhost:5173";
 const authSettings = { origin, secret: "e".repeat(64) };
 const csrfHeaders = { Origin: origin, "X-CSRF-Protection": "1" };
