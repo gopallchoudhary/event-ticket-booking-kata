@@ -1,11 +1,13 @@
 import type { EventDto } from "@repo/contracts";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { eventKeys as sharedEventKeys } from "../../lib/query-keys";
 import {
+  type CreateEventPayload,
   type EventFilterInput,
   type EventsApi,
   isValidEventId,
   serializeEventFilterParams,
+  type UpdateEventPayload,
 } from "./events.api";
 
 export const eventKeys = {
@@ -35,5 +37,41 @@ export function useEventDetailQuery(api: EventsApi, id: string | undefined) {
     enabled: valid,
     staleTime: 30_000,
     retry: false,
+  });
+}
+
+export function useCreateEventMutation(_api: EventsApi) {
+  return useMutation<EventDto, unknown, CreateEventPayload>({
+    mutationFn: async () => {
+      throw new Error("useCreateEventMutation not implemented");
+    },
+  });
+}
+
+export function useUpdateEventMutation(_api: EventsApi) {
+  return useMutation<
+    EventDto,
+    unknown,
+    { id: string; input: UpdateEventPayload }
+  >({
+    mutationFn: async () => {
+      throw new Error("useUpdateEventMutation not implemented");
+    },
+  });
+}
+
+export function useAddSeatsMutation(_api: EventsApi) {
+  return useMutation<EventDto, unknown, { id: string; quantity: number }>({
+    mutationFn: async () => {
+      throw new Error("useAddSeatsMutation not implemented");
+    },
+  });
+}
+
+export function useDeleteEventMutation(_api: EventsApi) {
+  return useMutation<void, unknown, string>({
+    mutationFn: async () => {
+      throw new Error("useDeleteEventMutation not implemented");
+    },
   });
 }

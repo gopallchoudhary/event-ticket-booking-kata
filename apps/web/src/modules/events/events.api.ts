@@ -25,9 +25,27 @@ export type EventFilterInput = {
   includePast?: boolean;
 };
 
+export type CreateEventPayload = {
+  eventCode: string;
+  name: string;
+  venue: string;
+  category: EventCategory;
+  dateTime: string;
+  ticketPrice: string;
+  totalSeats: number;
+};
+
+export type UpdateEventPayload = Partial<
+  Omit<CreateEventPayload, "totalSeats">
+>;
+
 export type EventsApi = {
   list: (filter?: EventFilterInput) => Promise<EventDto[]>;
   getById: (id: string) => Promise<EventDto>;
+  create: (input: CreateEventPayload) => Promise<EventDto>;
+  update: (id: string, input: UpdateEventPayload) => Promise<EventDto>;
+  addSeats: (id: string, quantity: number) => Promise<EventDto>;
+  softDelete: (id: string) => Promise<void>;
 };
 
 export type { ParsedApiError };
@@ -110,6 +128,18 @@ export function createEventsApi(client: AxiosInstance): EventsApi {
       }
       const res = await client.get(`/events/${parsed.data.id}`);
       return eventDto.parse(res.data);
+    },
+    create: async () => {
+      throw new Error("EventsApi.create not implemented");
+    },
+    update: async () => {
+      throw new Error("EventsApi.update not implemented");
+    },
+    addSeats: async () => {
+      throw new Error("EventsApi.addSeats not implemented");
+    },
+    softDelete: async () => {
+      throw new Error("EventsApi.softDelete not implemented");
     },
   };
 }
