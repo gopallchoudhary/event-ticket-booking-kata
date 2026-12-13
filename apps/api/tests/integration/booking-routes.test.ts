@@ -232,3 +232,30 @@ it("guards private history and supports credentialed browser requests", () =>
         .set("Cookie", value)
         .expect(failure(401, "UNAUTHENTICATED"));
   }));
+
+it("lists only caller history for either role", () =>
+  trial(async ({ db, input, second, book }) => {
+    const api = request(createApp(undefined, auth, db));
+    await db.user.update({ where: { id: second }, data: { role: "ADMIN" } });
+    for (const userId of [input.userId, second]) {
+      const get = async () => cookie(db, userId);
+      const token = await get();
+      await api.get(mine).set("Cookie", token).expect(200, { bookings: [] });
+      const { booking } = await book({ userId });
+      const res = await api.get(mine).set("Cookie", token).expect(200);
+      expect(res.headers["cache-control"]).toBe("no-store");
+      expect(res.body).toEqual({
+        bookings: [
+          {
+            ...booking,
+            event: expect.objectContaining({ id: input.eventId }),
+            canCancel: true,
+          },
+        ],
+      });
+      await api
+        .get(mine + "?userId=" + second)
+        .set("Cookie", token)
+        .expect(failure(400, "VALIDATION_ERROR"));
+    }
+  }));
