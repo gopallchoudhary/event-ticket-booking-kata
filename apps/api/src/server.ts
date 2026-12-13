@@ -9,6 +9,10 @@ export function createApp(
   auth?: { origin: string; secret: string },
 ): Express {
   const app = express();
+  app.use("/api/auth", (_req, res, next) => {
+    res.set("Cache-Control", "no-store").vary("Origin");
+    next();
+  });
   if (auth)
     app.use(
       "/api/auth",
@@ -35,6 +39,24 @@ export function createApp(
     ["register", "login", "refresh", "logout"].map(
       (path) => "/api/auth/" + path,
     ),
+    (req, res, next) => {
+      if (
+        auth &&
+        (req.get("Origin") !== auth.origin ||
+          req.get("X-CSRF-Protection") !== "1")
+      ) {
+        res
+          .status(403)
+          .json({
+            error: {
+              code: "CSRF_REJECTED",
+              message: "Request origin or header rejected.",
+            },
+          });
+        return;
+      }
+      next();
+    },
     unavailable,
   );
   app.get("/api/auth/me", unavailable);
