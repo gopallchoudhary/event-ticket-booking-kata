@@ -183,3 +183,5 @@ Both time and current ticket price ranges include their endpoints. Either bound 
 ## Ticket allocation
 
 A booking locks one event in PostgreSQL at Read Committed. After any wait, the conditional seat deduction samples database time at millisecond precision. The event must start strictly later. The same instant becomes `bookedAt`. The locked price and exact total are recorded with the deduction in one transaction. An abort undoes both.
+
+Only confirmed deadlocks and serialization aborts get one automatic retry in a new transaction. Timeouts and uncertain commit responses require a client retry with the same key. A committed booking remains bound to its owner and key even after cancellation.

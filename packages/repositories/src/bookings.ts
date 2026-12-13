@@ -1,4 +1,5 @@
 import {
+  BookingFailure,
   assertBookable,
   totalPrice,
   type AllocationState,
@@ -34,11 +35,51 @@ async function existing(
   if (row) return { kind: "existing", booking: snapshot(row) };
 }
 
+function field(value: unknown, key: string): unknown {
+  return value && typeof value === "object"
+    ? Object.getOwnPropertyDescriptor(value, key)?.value
+    : undefined;
+}
+function failureCode(error: unknown): string {
+  const meta = field(error, "meta");
+  const cause = field(field(meta, "driverAdapterError"), "cause");
+  return String(
+    field(cause, "originalCode") ?? field(meta, "code") ?? field(error, "code"),
+  );
+}
 class DuplicateKey extends Error {}
 
 export class PrismaBookings implements BookingRepository {
   constructor(private readonly write: Write) {}
   async allocate(input: BookingCommand): Promise<BookingResult> {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.attempt(input);
+      } catch (error) {
+        const code = failureCode(error);
+        const aborted = ["40P01", "40001", "P2034"].includes(code);
+        if (aborted && attempt === 0) continue;
+        if (
+          aborted ||
+          [
+            "55P03",
+            "57014",
+            "P2028",
+            "P1001",
+            "P1002",
+            "P1017",
+            "P2024",
+            "ECONNRESET",
+            "ETIMEDOUT",
+            "ECONNREFUSED",
+          ].includes(code)
+        )
+          throw new BookingFailure("EVENTS_UNAVAILABLE");
+        throw error;
+      }
+    }
+  }
+  private async attempt(input: BookingCommand): Promise<BookingResult> {
     try {
       return await this.write((tx) => this.reserve(tx, input));
     } catch (error) {
