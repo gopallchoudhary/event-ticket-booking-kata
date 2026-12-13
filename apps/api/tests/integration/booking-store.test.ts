@@ -25,3 +25,22 @@ it("commits an exact sellout and free booking", () =>
     ).toMatchObject({ totalPrice: "0.00", ticketUnitPrice: "0.00" });
     await inventory(db, other, 3, 1);
   }));
+
+import { id, transaction } from "./fixtures";
+it("rejects unavailable events without any mutation", () =>
+  trial(async ({ db, input, book }) => {
+    const where = { id: input.eventId };
+    await expect(book({ eventId: id() })).rejects.toMatchObject({
+      code: "EVENT_NOT_FOUND",
+    });
+    for (const [data, code] of [
+      [{}, "INSUFFICIENT_SEATS"],
+      [{ dateTime: new Date(0) }, "EVENT_ALREADY_STARTED"],
+      [{ deletedAt: new Date() }, "EVENT_NOT_FOUND"],
+    ] as const) {
+      const before = await db.event.update({ where, data });
+      await expect(book({ tickets: 5 })).rejects.toMatchObject({ code });
+      expect(await db.event.findUnique({ where })).toEqual(before);
+      await inventory(db, input.eventId, 4, 0);
+    }
+  }));
