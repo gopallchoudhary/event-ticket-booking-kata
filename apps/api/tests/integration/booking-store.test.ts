@@ -65,3 +65,36 @@ it("rolls back a failed insert and preserves inventory after sellout", () =>
     });
     await inventory(db, input.eventId, 0, 1);
   }));
+
+it("binds only committed keys across owner and status changes", () =>
+  trial(async ({ db, input, book, events, second }) => {
+    await expect(book({ tickets: 5 })).rejects.toMatchObject({
+      code: "INSUFFICIENT_SEATS",
+    });
+    await events.addSeats(input.eventId, 1);
+    const first = await book({ tickets: 5 });
+    await db.event.update({
+      where: { id: input.eventId },
+      data: { ticketPrice: 0, dateTime: new Date(0) },
+    });
+    expect(await book({ tickets: 5 })).toEqual({ ...first, kind: "existing" });
+    await inventory(db, input.eventId, 0, 1);
+    await transaction(async (c) => {
+      await c.query(
+        `UPDATE bookings SET status='CANCELLED',"cancelledAt"=now() WHERE id=$1`,
+        [first.booking.id],
+      );
+      await c.query(
+        'UPDATE events SET "seatsAvailable"=5,"deletedAt"=now() WHERE id=$1',
+        [input.eventId],
+      );
+    }, true);
+    expect((await book({ tickets: 5 })).booking.status).toBe("CANCELLED");
+    await inventory(db, input.eventId, 5, 0);
+    await expect(book()).rejects.toMatchObject({
+      code: "IDEMPOTENCY_CONFLICT",
+    });
+    await expect(book({ userId: second })).rejects.toMatchObject({
+      code: "EVENT_NOT_FOUND",
+    });
+  }));
