@@ -24,6 +24,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm check-types
       - run: pnpm build
+      - name: Backend unit tests and V8 coverage
+        run: pnpm test:coverage
       - name: Verify the isolated test database
         shell: bash
         run: |
@@ -34,4 +36,4 @@ jobs:
           test "$name" = tickets_test
       - name: Report pending suites
         run: |
-          echo "Pending first application tests: unit, integration, component, browser and coverage." >> "$GITHUB_STEP_SUMMARY"
+          echo "Pending first application tests: integration, component and browser." >> "$GITHUB_STEP_SUMMARY"
