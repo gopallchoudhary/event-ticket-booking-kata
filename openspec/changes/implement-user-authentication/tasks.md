@@ -42,7 +42,7 @@ For each missing behavior within each task, write one focused test, run it and c
 - [x] 5.2 Drive the active session and profile query against PostgreSQL. Check subject mismatch, missing session, revocation, exact expiry and role changes. Verify failures cannot dispatch or authorize on a database outage.
 - [x] 5.3 Exercise GET /api/auth/me with real cookies. Check the exact public profile, ignored caller-supplied identity, 401 for refresh-only access and no cookie mutation. Document the current-user contract.
 - [x] 5.4 Drive role middleware on a test-owned Express router. Verify anonymous 401, USER 403 and ADMIN success, then verify demotion takes effect on the next request with the same JWT.
-- [ ] 5.5 Test seed input and endpoint refusal before mutation. Verify absent credentials, failed identity checks and unsafe modes exit nonzero without secret output. Keep the operator command separate from startup.
+- [x] 5.5 Test seed input and endpoint refusal before mutation. Verify absent credentials, failed identity checks and unsafe modes exit nonzero without secret output. Keep the operator command separate from startup.
 - [ ] 5.6 Verify the seed writer against a guarded disposable database. Test a successful admin login, repeat execution, normalized USER collision and unchanged stored credentials. Document and rehearse the development command privately.
 
 ## 6. Rotation and revocation (AUTH-05–06, AUTH-08–11)

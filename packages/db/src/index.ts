@@ -35,4 +35,12 @@ export async function seedAdmin(
   db: DatabaseClient,
   admin: { name: string; email: string; passwordHash: string },
   verify: (identity: { role: string; db: string; schema: string }) => void,
-) {}
+) {
+  await db.$transaction(async (tx) => {
+    const [identity] =
+      await tx.$queryRawUnsafe<Parameters<typeof verify>[0][]>(identitySql);
+    if (!identity) throw Error("No database identity");
+    verify(identity);
+    await tx.user.create({ data: { ...admin, role: "ADMIN" } });
+  });
+}
