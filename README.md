@@ -1,6 +1,6 @@
 # Event Ticket Booking System
 
-This Incubyte kata starts with a strict TypeScript workspace for an Express API and a React SPA. The API supports authentication, event management and search, ticket booking, booking history and cancellation, while the SPA provides authentication flows, public hero event discovery, URL-synced catalog filtering, and event detail views (with booking checkout and admin management UI planned for Change 11).
+This Incubyte kata starts with a strict TypeScript workspace for an Express API and a React SPA. The API supports authentication, event management and search, ticket booking, booking history and cancellation, while the SPA provides authentication flows, public hero event discovery, URL-synced catalog filtering, event detail views, idempotent ticket checkout, booking history and whole-booking cancellation, and `ADMIN` event management.
 
 ## Local setup
 
@@ -119,6 +119,8 @@ For event management, event search, ticket allocation, and booking management, O
 
 For web authentication styling and public event catalog discovery (`build-web-authentication-and-events`), Google Antigravity reconciled the OpenSpec artifacts with `apps/web/DESIGN.md` and implemented Tailwind v4 `@theme` design tokens, offline `@fontsource/inter` and `@fontsource/jetbrains-mono` typography, shared UI primitives, scoped MSW helpers, `EventsApi`/TanStack Query hooks, `CatalogFilters` with URL search-param synchronization, `EventsPage`, `EventDetailPage`, `TopNav`/`SiteFooter`, and auth page chrome continuity with `LoginPage` return-path validation across separate RED and GREEN commits. See [web authentication and events verification](docs/web-authentication-and-events-verification.md).
 
+For web booking checkout, booking history/cancellation, and administrator event management (`build-web-booking-and-administration`), Google Antigravity reconciled the OpenSpec specs/design/tasks with `apps/web/DESIGN.md`, extracted shared query-key, API-error, `SelectField`, and `ConfirmActionPanel` utilities, and implemented `bookingsApi`/TanStack Query hooks, idempotent `BookingCheckoutPanel` checkout on `EventDetailPage`, `MyBookingsSection` on `/dashboard` and `/bookings` with `Escape`-dismissible two-step whole-booking cancellation, and `AdminEventsWorkspace` on `/admin` (Create, metadata-only Edit, atomic `+addSeats`, and guarded Soft Delete) across separate RED and GREEN commits. See [web booking and administration verification](docs/web-booking-and-administration-verification.md).
+
 Both the OpenAI Codex CLI sessions and the active Google Antigravity session are pending export under [prompts/](prompts/) (which currently contains only `.gitkeep`). Before submission, preserve each complete tool-native history under [prompts/](prompts/) or include a permitted public share link. Only credentials, personal information and local paths may be redacted. Do not reformat, summarize or convert the exports.
 
 Personal reflection is pending author review.
@@ -173,9 +175,10 @@ The React client uses Axios with credentials, one shared refresh promise per ins
 The Vite + React SPA bundles offline `@fontsource/inter` and `@fontsource/jetbrains-mono` typography and serves both public catalog views and protected session surfaces:
 
 - `/` and `/events`: Public hero discovery band, category pill tabs, URL-synchronized multi-criteria catalog search (`q`, literal `name`/`venue`, `minPrice`/`maxPrice`, timezone-aware `from`/`to`, `includePast`), and responsive event cards.
-- `/events/:id`: Client UUID-gated single-event detail view showing schedule, venue, canonical `ticketPrice`, remaining capacity or `Sold out`, and sign-in return CTA.
+- `/events/:id`: Client UUID-gated single-event detail view showing schedule, venue, canonical `ticketPrice`, remaining capacity or `Sold out`, sign-in return CTA for guests, and authenticated `POST /api/events/:id/book` checkout with `Idempotency-Key` retry safety.
 - `/login` and `/register`: Account sign-in (validating safe internal `state.from` targets) and registration flows.
-- `/dashboard` and `/admin`: Cookie-authenticated user dashboard and `ADMIN`-guarded administrator workspace (`ProtectedRoute`).
+- `/dashboard` and `/bookings`: Cookie-authenticated user workspace showing session details and `My Bookings` (`GET /api/bookings/me`) with booking-time price snapshots and inline `Escape`-dismissible two-step whole-booking cancellation (`POST /api/bookings/:id/cancel`).
+- `/admin`: `ADMIN`-guarded administrator event console (`ProtectedRoute`, `GET /api/events?includePast=true`, Create event, metadata-only Edit, atomic `+addSeats` allocation, and confirmation-gated Soft Delete).
 
 ## Event management
 

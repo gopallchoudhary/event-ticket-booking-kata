@@ -22,7 +22,7 @@ Read `AGENTS.md`, `apps/web/DESIGN.md`, `proposal.md`, `specs/`, and `design.md`
 
 ## 5. Change 11 Frontend Completion & Documentation (`AGENTS.md` milestone verification)
 
-- [ ] 5.1 Run Change 11's full frontend verification suite (`pnpm test:component`, `pnpm exec vitest run --project unit apps/web/tests/unit/env.test.ts`, `pnpm --filter web lint`, `pnpm --filter web check-types`, `pnpm --filter web build`), verify zero `cal.com`, `indigo-`, or `font-bold` regressions in `apps/web/src/`, scan `apps/web/dist/assets/*` for secret hygiene, run Prettier on modified `apps/web`/docs/OpenSpec files, and run `openspec validate "build-web-booking-and-administration" --strict --json`. Record results and Change 12 deferrals in `docs/web-booking-and-administration-verification.md` and update `README.md` (`My AI Usage` and SPA bookings/admin summary).
+- [x] 5.1 Run Change 11's full frontend verification suite (`pnpm test:component`, `pnpm exec vitest run --project unit apps/web/tests/unit/env.test.ts`, `pnpm --filter web lint`, `pnpm --filter web check-types`, `pnpm --filter web build`), verify zero `cal.com`, `indigo-`, or `font-bold` regressions in `apps/web/src/`, scan `apps/web/dist/assets/*` for secret hygiene, run Prettier on modified `apps/web`/docs/OpenSpec files, and run `openspec validate "build-web-booking-and-administration" --strict --json`. Record results and Change 12 deferrals in `docs/web-booking-and-administration-verification.md` and update `README.md` (`My AI Usage` and SPA bookings/admin summary).
 
 ## Workflow follow-up
 
