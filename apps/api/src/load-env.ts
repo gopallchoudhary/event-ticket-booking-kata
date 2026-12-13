@@ -18,10 +18,31 @@ export const targets = {
   development: { name: "tickets_dev", port: 55432, key: "KATA_DEV_PASSWORD" },
   test: { name: "tickets_test", port: 55433, key: "KATA_TEST_PASSWORD" },
 };
+const productionUrl = z
+  .string()
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      decodeURIComponent(value);
+      return (
+        /^postgres(ql)?:\/\//.test(value) &&
+        !!url.hostname &&
+        /^\/[^/]+$/.test(url.pathname) &&
+        !url.hash &&
+        !/\s/.test(value)
+      );
+    } catch {
+      return false;
+    }
+  })
+  .optional();
 export function loadRuntime(input: NodeJS.ProcessEnv) {
   const { NODE_ENV } = createEnv({ NODE_ENV: input.NODE_ENV });
-  if (NODE_ENV === "production")
-    return { env: createEnv(input), url: undefined };
+  if (NODE_ENV === "production") {
+    const result = productionUrl.safeParse(input.DATABASE_URL);
+    if (!result.success) throw new Error("Invalid API setting: DATABASE_URL");
+    return { env: createEnv(input), url: result.data };
+  }
   const settings: Record<string, string> = readSettings(
     NODE_ENV === "test" ? ".env.test" : ".env",
   );

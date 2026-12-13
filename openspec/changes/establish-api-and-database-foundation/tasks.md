@@ -10,7 +10,7 @@ Check status, staged and unstaged diffs before each commit. Stage only related f
 
 - [x] 1.1 Inspect compatible Prisma CLI, client and PostgreSQL adapter dependencies and package build requirements. Set up the private database workspace, schema location and generated output exclusions. Verify frozen installation and schema validation without developer credentials. Record the selected versions and generation prerequisites.
 - [x] 1.2 Drive local credential selection with a failing test using conflicting development, test and ambient values. Check the selected database, role, port and encoded password with synthetic inputs. Verify blank or missing local settings never fall back to another target.
-- [ ] 1.3 Test production process-only URL validation, absent configuration and malformed input separately. Confirm invalid input fails privately before app creation. Rerun all existing environment tests, including the exact two-field result and clean startup.
+- [x] 1.3 Test production process-only URL validation, absent configuration and malformed input separately. Confirm invalid input fails privately before app creation. Rerun all existing environment tests, including the exact two-field result and clean startup.
 - [ ] 1.4 Document file-scoped settings, process-only production configuration and missing-value behavior. Verify the examples contain no usable secrets and no database setting is forwarded to the browser.
 
 ## 2. Guarded database commands (WS-05, WS-06)
