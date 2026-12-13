@@ -31,7 +31,7 @@ For each missing behavior within each task, write one focused test, run it and c
 ## 4. Login and credential issuance (AUTH-02, AUTH-04–05, AUTH-11)
 
 - [x] 4.1 Drive strict login input checks separately from account creation. Verify normalized email lookup against PostgreSQL and identical 401 failures for unknown email and incorrect password with fake ports and no session writes.
-- [ ] 4.2 Test token creation with controlled time and injected randomness. Verify JWT claims, distinct identifiers, 900-second lifetime, opaque refresh entropy and digest-only persistence inputs.
+- [x] 4.2 Test token creation with controlled time and injected randomness. Verify JWT claims, distinct identifiers, 900-second lifetime, opaque refresh entropy and digest-only persistence inputs.
 - [ ] 4.3 Drive session creation against real PostgreSQL. Verify fixed seven-day deadlines, unique hashes, correct user links and two independent sessions. Inject a pre-commit failure and check rollback.
 - [ ] 4.4 Drive cookie issuance using local and HTTPS response headers. Verify exact paths, HttpOnly, SameSite, Secure policy, lifetimes and no Domain. Ensure raw credentials appear only in the intended Set-Cookie fields.
 - [ ] 4.5 Wire POST login and test two independent Supertest agents, credential failures, unavailable storage and safe diagnostics. Verify status, body, session count and no cookies on failure. Update OpenAPI and exercise the documented login sequence.
