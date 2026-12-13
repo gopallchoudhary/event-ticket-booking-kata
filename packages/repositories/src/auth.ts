@@ -1,8 +1,14 @@
-import type { UserRepository, User } from "@repo/services";
+import { AuthFailure, type UserRepository, type User } from "@repo/services";
 import type { DatabaseClient } from "@repo/db";
 export class PrismaUsers implements UserRepository {
-  constructor(private readonly db: Pick<DatabaseClient, "user">) {}
+  constructor(private readonly db: Pick<DatabaseClient, "$queryRaw">) {}
   async create(data: Omit<User, "id"> & { passwordHash: string }) {
-    return { ...data, id: "" };
+    const [user] = await this.db.$queryRaw<
+      User[]
+    >`INSERT INTO users(name,email,"passwordHash",role)
+VALUES (${data.name},${data.email},${data.passwordHash},${data.role}::"Role")
+ON CONFLICT (lower(btrim(email))) DO NOTHING RETURNING id,name,email,role::text`;
+    if (!user) throw new AuthFailure("EMAIL_TAKEN");
+    return user;
   }
 }

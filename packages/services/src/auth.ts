@@ -29,3 +29,8 @@ export class Authentication implements AuthService {
     });
   }
 }
+export class AuthFailure extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}

@@ -23,7 +23,7 @@ For each missing behavior within each task, write one focused test, run it and c
 - [x] 3.1 Drive strict shared schemas with name and email boundaries, normalization and unknown fields including role. Verify only the four permitted user fields can reach a response.
 - [x] 3.2 Drive creation password rules with 7 and 8 code points, byte lengths 72 and 73, multibyte characters, whitespace and invalid text. Verify secrets remain unchanged and absent from diagnostics.
 - [x] 3.3 Test registration with a fake user repository and password adapter. Verify USER assignment, hashed storage input and zero session creation. Separately verify real bcrypt comparison and independent salts.
-- [ ] 3.4 Exercise the concrete insert and error translation against existing PostgreSQL migrations. Verify normalized duplicate rejection leaves the original user intact and unrelated failures do not become EMAIL_TAKEN.
+- [x] 3.4 Exercise the concrete insert and error translation against existing PostgreSQL migrations. Verify normalized duplicate rejection leaves the original user intact and unrelated failures do not become EMAIL_TAKEN.
 - [ ] 3.5 Extend guarded integration fixtures for generated account and session IDs. Verify identity on the actual test transaction and child-first teardown after success and failure while preserving an unrelated account.
 - [ ] 3.6 Drive the register route through Supertest. Check exact 201 profile, 400 and 409 bodies, stored hash, absence of cookies and sessions, and protection against self-promotion. Document the contract and verify the example.
 - [ ] 3.7 Force competing normalized inserts on independent connections with a controlled lock and bounded teardown. Assert one 201, one 409 and exactly one account after both complete.
