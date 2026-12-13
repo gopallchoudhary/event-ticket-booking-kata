@@ -21,3 +21,4 @@ export class AvailabilityService implements Availability {
     }
   }
 }
+export * from "./auth";

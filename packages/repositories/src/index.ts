@@ -11,3 +11,4 @@ export class PrismaDatabaseProbe implements DatabaseProbe {
       FROM users u, sessions s, events e, bookings b LIMIT 0`;
   }
 }
+export * from "./auth";
