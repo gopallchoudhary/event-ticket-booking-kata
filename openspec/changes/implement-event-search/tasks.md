@@ -20,7 +20,7 @@ Use Vitest unit tests under each workspace's `tests/unit/`. Run the integration 
 ## 3. Exact price ranges and combined search (EVT-09 through EVT-11)
 
 - [x] 3.1 Extend `EventFilter` with optional decimal strings. Drive the lower and upper predicates separately in `event-store.test.ts`. Verify zero, equality, one-sided filters, adjacent cents and the `9.99` to `10.00` boundary against real stored prices.
-- [ ] 3.2 Drive price parsing in the contract unit suite. Verify canonical strings for zero, whole and fractional amounts. Reject blanks, negative values, excess precision, exponents, redundant leading zeros, trailing dots, non-finite values and duplicate inputs.
+- [x] 3.2 Drive price parsing in the contract unit suite. Verify canonical strings for zero, whole and fractional amounts. Reject blanks, negative values, excess precision, exponents, redundant leading zeros, trailing dots, non-finite values and duplicate inputs.
 - [ ] 3.3 Drive the range check in the same unit suite. Verify equal bounds with different scales, reversed ranges, single bounds and adjacent cents beyond safe integer precision without rounding.
 - [ ] 3.4 Verify both routes with Supertest using all filters together, event-code `q`, equal instants at different offsets, events failing one condition each and an empty intersection. Check invalid price, category, timestamp, reversed ranges, unknown parameters and invalid `includePast` return `400` without state changes.
 - [ ] 3.5 In `event-store.test.ts` hold an uncommitted price change on an independent connection. After confirming lock acquisition, verify a bounded filtered read completes against the committed price before releasing the writer. Roll back in cleanup and verify unchanged price and seats.

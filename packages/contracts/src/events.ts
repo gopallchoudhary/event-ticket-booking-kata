@@ -109,6 +109,8 @@ export const eventListQuery = z
       .optional(),
     name: eventName.optional(),
     venue: eventVenue.optional(),
+    minPrice: z.string().pipe(eventPrice).optional(),
+    maxPrice: z.string().pipe(eventPrice).optional(),
     category: eventCategory.optional(),
     from: isoDateTime.optional(),
     to: isoDateTime.optional(),
