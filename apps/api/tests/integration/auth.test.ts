@@ -62,3 +62,20 @@ it("rejects missing or incorrect browser proof before dispatch", async () => {
         expect(r.headers["access-control-allow-origin"]).toBeUndefined();
     }
 });
+it("requires JSON credentials and protects parser errors", async () => {
+  const api = request(createApp(undefined, settings));
+  for (const path of ["register", "login"]) {
+    const url = "/api/auth/" + path;
+    const form = await api
+      .post(url)
+      .set(headers)
+      .type("form")
+      .send({ password: "marker" });
+    expect(form.status).toBe(415);
+    expect(form.body.error.code).toBe("UNSUPPORTED_MEDIA_TYPE");
+    const broken = await api.post(url).set(headers).type("json").send("{");
+    expect(broken.status).toBe(400);
+    expect(broken.headers["cache-control"]).toBe("no-store");
+    expect(broken.body.error.code).toBe("INVALID_JSON");
+  }
+});
