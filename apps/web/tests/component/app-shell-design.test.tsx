@@ -1,6 +1,6 @@
 import type { EventDto, Profile } from "@repo/contracts";
 import { QueryClient } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
 import { describe, expect, it, vi } from "vitest";
@@ -84,7 +84,10 @@ describe("Responsive Event Tickets shell and public landing routes", () => {
       await screen.findByText("Systems Engineering Summit"),
     ).toBeInTheDocument();
 
-    const brandLink = screen.getByRole("link", { name: /event tickets/i });
+    const banner = screen.getByRole("banner");
+    const brandLink = within(banner).getByRole("link", {
+      name: /event tickets/i,
+    });
     expect(brandLink).toHaveAttribute("href", "/");
 
     const footer = screen.getByRole("contentinfo");
