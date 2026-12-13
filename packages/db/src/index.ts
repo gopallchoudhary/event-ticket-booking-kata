@@ -31,3 +31,8 @@ export function createClient(connectionString: string) {
   });
 }
 export type DatabaseClient = ReturnType<typeof createClient>;
+export async function seedAdmin(
+  db: DatabaseClient,
+  admin: { name: string; email: string; passwordHash: string },
+  verify: (identity: { role: string; db: string; schema: string }) => void,
+) {}

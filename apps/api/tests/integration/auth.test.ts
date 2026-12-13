@@ -341,3 +341,45 @@ it(
     }),
   10000,
 );
+import { seedAdmin } from "@repo/db";
+import { passwords } from "../../src/passwords";
+import { checkIdentity } from "../../src/database-target";
+it("provisions one administrator and never overwrites a user", async () => {
+  const data = account();
+  await withAccount(data, async (db) => {
+    const admin = {
+      name: data.name,
+      email: data.email,
+      passwordHash: await passwords.hash(data.password),
+    };
+    const seed = () =>
+      seedAdmin(db, admin, (identity) => checkIdentity("test", identity));
+    await expect(
+      seedAdmin(db, admin, (i) => checkIdentity("development", i)),
+    ).rejects.toThrow("Unsafe database target");
+    await seed();
+    const api = appFor(db);
+    const result = await post(api, "login").send(credentials(data));
+    expect(result.body.role).toBe("ADMIN");
+    await expect(seed()).rejects.toThrow();
+    await transaction(async (c) => {
+      await c.query("UPDATE users SET role='USER' WHERE id=$1", [
+        result.body.id,
+      ]);
+    }, true);
+    await expect(
+      seedAdmin(
+        db,
+        {
+          ...admin,
+          email: " " + admin.email.toUpperCase() + " ",
+          passwordHash: "bad",
+        },
+        (i) => checkIdentity("test", i),
+      ),
+    ).rejects.toThrow();
+    expect(
+      await db.user.findUnique({ where: { id: result.body.id } }),
+    ).toMatchObject({ role: "USER", passwordHash: admin.passwordHash });
+  });
+}, 10000);
