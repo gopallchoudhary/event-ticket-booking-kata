@@ -7,3 +7,25 @@ it("serves anonymous health without cookies or a database", async () => {
   expect(response.body).toEqual({ status: "ok" });
   expect(response.headers["set-cookie"]).toBeUndefined();
 });
+import { vi } from "vitest";
+import { AvailabilityService } from "@repo/services";
+it("never probes on health and prevents caching on every readiness result", async () => {
+  const check = vi
+    .fn<() => Promise<void>>()
+    .mockRejectedValueOnce(Error("private-marker"))
+    .mockResolvedValue(undefined);
+  const app = createApp(new AvailabilityService({ check }));
+  await request(app).get("/api/health").expect(200);
+  expect(check).not.toHaveBeenCalled();
+  for (const [target, status, body] of [
+    [createApp(), 503, "unavailable"],
+    [app, 503, "unavailable"],
+    [app, 200, "ready"],
+  ] as const) {
+    const result = await request(target).get("/api/ready");
+    expect(result.status).toBe(status);
+    expect(result.headers["cache-control"]).toBe("no-store");
+    expect(result.body).toEqual({ status: body });
+    expect(result.headers["set-cookie"]).toBeUndefined();
+  }
+});
