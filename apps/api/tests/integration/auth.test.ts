@@ -14,3 +14,29 @@ it("disables all known operations without affecting probes or unknown paths", as
   await api.get("/api/health").expect(200);
   await api.get("/api/ready").expect(503);
 });
+const origin = "http://localhost:5173";
+const settings = { origin, secret: "a".repeat(64) };
+const headers = { Origin: origin, "X-CSRF-Protection": "1" };
+it("allows credentialed preflight only from the exact origin", async () => {
+  const api = request(createApp(undefined, settings));
+  for (const source of [origin, origin + ".other"]) {
+    const r = await api
+      .options("/api/auth/login")
+      .set({
+        Origin: source,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "Content-Type,X-CSRF-Protection",
+      });
+    if (source === origin) {
+      expect(r.status).toBe(204);
+      expect(r.headers["access-control-allow-origin"]).toBe(origin);
+      expect(r.headers["access-control-allow-credentials"]).toBe("true");
+      expect(r.headers.vary).toContain("Origin");
+      expect(r.headers["access-control-allow-methods"]).toContain("POST");
+      expect(r.headers["access-control-allow-headers"]).toMatch(
+        /Content-Type.*X-CSRF-Protection/i,
+      );
+    } else
+      expect(r.headers["access-control-allow-credentials"]).toBeUndefined();
+  }
+});
