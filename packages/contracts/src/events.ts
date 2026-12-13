@@ -41,15 +41,10 @@ const isoDateTime = z.iso
   .datetime({ offset: true })
   .transform((value) => new Date(value));
 
-export const eventPrice = z
-  .union([z.number(), z.string()])
-  .transform((value, ctx) => {
-    const raw =
-      typeof value === "number"
-        ? Number.isFinite(value)
-          ? String(value)
-          : ""
-        : value.trim();
+const priceText = z
+  .string()
+  .trim()
+  .transform((raw, ctx) => {
     if (!PRICE_PATTERN.test(raw)) {
       ctx.addIssue({
         code: "custom",
@@ -60,6 +55,11 @@ export const eventPrice = z
     const [whole, frac = ""] = raw.split(".");
     return `${whole}.${frac.padEnd(2, "0")}`;
   });
+
+export const eventPrice = z
+  .union([z.number(), z.string()])
+  .transform((value) => String(value))
+  .pipe(priceText);
 
 const positiveSeatCount = z.number().int().min(1).max(MAX_INT32);
 
@@ -109,8 +109,8 @@ export const eventListQuery = z
       .optional(),
     name: eventName.optional(),
     venue: eventVenue.optional(),
-    minPrice: z.string().pipe(eventPrice).optional(),
-    maxPrice: z.string().pipe(eventPrice).optional(),
+    minPrice: priceText.optional(),
+    maxPrice: priceText.optional(),
     category: eventCategory.optional(),
     from: isoDateTime.optional(),
     to: isoDateTime.optional(),
