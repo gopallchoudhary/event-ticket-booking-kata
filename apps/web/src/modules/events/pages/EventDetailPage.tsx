@@ -1,13 +1,19 @@
 import type { EventDto, Profile } from "@repo/contracts";
 import { ArrowLeft, Calendar, MapPin, Ticket } from "lucide-react";
+import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { buttonVariants } from "../../../components/ui/styles";
+import { createApiClient } from "../../../lib/api-client";
 import type { AuthApi } from "../../auth/auth.api";
 import { useSessionQuery } from "../../auth/auth.queries";
-import type { BookingsApi } from "../../bookings/bookings.api";
+import {
+  type BookingsApi,
+  createBookingsApi,
+} from "../../bookings/bookings.api";
+import { BookingCheckoutPanel } from "../../bookings/components/BookingCheckoutPanel";
 import { CategoryBadge } from "../category-meta";
 import {
   EVENT_CATEGORY_META,
@@ -30,9 +36,11 @@ export type EventDetailPageProps = {
 function SignedInAwareBookingPanel({
   event,
   authApi,
+  bookingsApi,
 }: {
   event: EventDto;
   authApi: AuthApi;
+  bookingsApi: BookingsApi;
 }) {
   const { data: user, isPending } = useSessionQuery(authApi);
   return (
@@ -40,6 +48,7 @@ function SignedInAwareBookingPanel({
       event={event}
       user={user ?? null}
       checkingSession={isPending}
+      bookingsApi={bookingsApi}
     />
   );
 }
@@ -48,10 +57,12 @@ function BookingGuidance({
   event,
   user,
   checkingSession = false,
+  bookingsApi,
 }: {
   event: EventDto;
   user: Profile | null;
   checkingSession?: boolean;
+  bookingsApi: BookingsApi;
 }) {
   if (event.seatsAvailable === 0) {
     return (
@@ -106,31 +117,23 @@ function BookingGuidance({
   }
 
   return (
-    <Card surface="white" padding="compact" className="space-y-4">
-      <div className="space-y-1">
-        <Badge tone="success" showDot>
-          Eligible for booking
-        </Badge>
-        <p className="pt-1 text-[14px] text-body">
-          Signed in as{" "}
-          <span className="font-medium text-ink">{user.email}</span>. Seat
-          reservation checkout will connect here directly.
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <Link to="/dashboard" className={buttonVariants("secondary")}>
-          Go to dashboard
-        </Link>
-      </div>
-    </Card>
+    <BookingCheckoutPanel event={event} user={user} bookingsApi={bookingsApi} />
   );
 }
 
 /** Public single-event detail page with local UUID validation, 404/503 recovery, and booking entry. */
-export function EventDetailPage({ api, authApi }: EventDetailPageProps) {
+export function EventDetailPage({
+  api,
+  authApi,
+  bookingsApi,
+}: EventDetailPageProps) {
   const { id } = useParams<{ id: string }>();
   const validId = isValidEventId(id);
   const detailQuery = useEventDetailQuery(api, id);
+  const resolvedBookingsApi = useMemo(
+    () => bookingsApi ?? createBookingsApi(createApiClient()),
+    [bookingsApi],
+  );
 
   if (!validId) {
     return (
@@ -280,9 +283,17 @@ export function EventDetailPage({ api, authApi }: EventDetailPageProps) {
         </div>
 
         {authApi ? (
-          <SignedInAwareBookingPanel event={event} authApi={authApi} />
+          <SignedInAwareBookingPanel
+            event={event}
+            authApi={authApi}
+            bookingsApi={resolvedBookingsApi}
+          />
         ) : (
-          <BookingGuidance event={event} user={null} />
+          <BookingGuidance
+            event={event}
+            user={null}
+            bookingsApi={resolvedBookingsApi}
+          />
         )}
       </Card>
     </section>

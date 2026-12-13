@@ -18,6 +18,10 @@ import { DashboardPage } from "./modules/auth/pages/DashboardPage";
 import { LoginPage } from "./modules/auth/pages/LoginPage";
 import { RegisterPage } from "./modules/auth/pages/RegisterPage";
 import { SessionCoordinator } from "./modules/auth/session-coordinator";
+import {
+  type BookingsApi,
+  createBookingsApi,
+} from "./modules/bookings/bookings.api";
 import { createEventsApi, type EventsApi } from "./modules/events/events.api";
 import { EventDetailPage } from "./modules/events/pages/EventDetailPage";
 import { EventsPage } from "./modules/events/pages/EventsPage";
@@ -25,6 +29,7 @@ import { EventsPage } from "./modules/events/pages/EventsPage";
 export type AppViewProps = {
   api?: AuthApi;
   eventsApi?: EventsApi;
+  bookingsApi?: BookingsApi;
   coordinator?: SessionCoordinator;
   queryClient?: QueryClient;
   initialEntries?: string[];
@@ -41,6 +46,7 @@ function createSessionRuntime(queryClient: QueryClient) {
   });
   const api = createAuthApi(client);
   const eventsApi = createEventsApi(client);
+  const bookingsApi = createBookingsApi(client);
   const coordinator = new SessionCoordinator({
     fetchMe: api.me,
     postRefresh: api.refresh,
@@ -58,7 +64,7 @@ function createSessionRuntime(queryClient: QueryClient) {
     },
   });
   runtimeRef.coordinator = coordinator;
-  return { api, eventsApi, coordinator };
+  return { api, eventsApi, bookingsApi, coordinator };
 }
 
 function RouterShell({
@@ -92,11 +98,18 @@ export function AppView(props: AppViewProps) {
         queryClient,
         api: props.api,
         eventsApi: props.eventsApi ?? createEventsApi(createApiClient()),
+        bookingsApi: props.bookingsApi ?? createBookingsApi(createApiClient()),
         coordinator: props.coordinator,
       };
     }
     return { queryClient, ...createSessionRuntime(queryClient) };
-  }, [props.api, props.coordinator, props.eventsApi, props.queryClient]);
+  }, [
+    props.api,
+    props.bookingsApi,
+    props.coordinator,
+    props.eventsApi,
+    props.queryClient,
+  ]);
 
   return (
     <QueryClientProvider client={runtime.queryClient}>
@@ -123,6 +136,7 @@ export function AppView(props: AppViewProps) {
                   <EventDetailPage
                     api={runtime.eventsApi}
                     authApi={runtime.api}
+                    bookingsApi={runtime.bookingsApi}
                   />
                 }
               />
