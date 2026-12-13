@@ -102,3 +102,37 @@ it("validates booking inputs without writing", () =>
     await post().type("json").send("{").expect(failure(400, "INVALID_JSON"));
     await inventory(db, input.eventId, 4, 0);
   }));
+
+it("confirms bookings for USER and ADMIN owners", () =>
+  trial(async ({ db, input, second }) => {
+    const api = request(createApp(undefined, auth, db));
+    await db.user.update({ where: { id: second }, data: { role: "ADMIN" } });
+    for (const userId of [input.userId, second]) {
+      const response = await api
+        .post(url(input.eventId.toUpperCase()))
+        .set({
+          ...proof,
+          Cookie: await cookie(db, userId),
+          "Idempotency-Key": "private-key",
+        })
+        .send({ tickets: 2 })
+        .expect(201);
+      expect(response.headers["cache-control"]).toBe("no-store");
+      const row = await db.booking.findFirstOrThrow({
+        where: { userId, eventId: input.eventId },
+      });
+      expect(response.body).toEqual({
+        userId,
+        eventId: input.eventId,
+        id: row.id,
+        status: "CONFIRMED",
+        ticketUnitPrice: "19.99",
+        totalPrice: "39.98",
+        tickets: 2,
+        bookedAt: row.bookedAt.toISOString(),
+        cancelledAt: null,
+      });
+    }
+    await inventory(db, input.eventId, 0, 2);
+    await api.get("/api/events/" + input.eventId).expect(200);
+  }));
