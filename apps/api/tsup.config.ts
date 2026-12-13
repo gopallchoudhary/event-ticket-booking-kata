@@ -7,7 +7,7 @@ export default defineConfig({
   splitting: false,
   bundle: true,
   // Node 24 loads the database workspace directly so its driver resolves locally.
-  noExternal: [/^@repo\/(services|repositories)$/],
+  noExternal: [/^@repo\/(contracts|services|repositories)$/],
   outDir: "./dist",
   clean: true,
   env: { IS_SERVER_BUILD: "true" },
