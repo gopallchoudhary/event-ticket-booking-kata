@@ -2,5 +2,10 @@
   "name": "@repo/repositories",
   "version": "0.0.0",
   "private": true,
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@repo/services": "workspace:*",
+    "@repo/db": "workspace:*"
+  },
   "type": "module"
 }
