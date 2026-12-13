@@ -123,6 +123,13 @@ export const eventListQuery = z
     (value) =>
       !value.from || !value.to || value.from.getTime() <= value.to.getTime(),
     { message: "Date range start must not follow end." },
+  )
+  .refine(
+    ({ minPrice, maxPrice }) =>
+      minPrice === undefined ||
+      maxPrice === undefined ||
+      BigInt(minPrice.replace(".", "")) <= BigInt(maxPrice.replace(".", "")),
+    { message: "Minimum price must not exceed maximum price." },
   );
 
 export type EventListQuery = z.infer<typeof eventListQuery>;
