@@ -345,3 +345,44 @@ it("guards cancellation and conceals other owners", () =>
     }
     await inventory(db, input.eventId, 2, 1);
   }));
+
+it("returns cancelled snapshots for both roles and refuses repeats and late requests", () =>
+  trial(async ({ db, book, input, second, other }) => {
+    const api = request(createApp(undefined, auth, db));
+    await db.user.update({ where: { id: second }, data: { role: "ADMIN" } });
+    for (const userId of [input.userId, second]) {
+      const { booking } = await book({ userId });
+      const headers = { ...proof, Cookie: await cookie(db, userId) };
+      const post = () =>
+        api.post(cancelPath(booking.id.toUpperCase())).set(headers);
+      const res = await (userId === second ? post().send({}) : post()).expect(
+        200,
+      );
+      expect(res.headers["cache-control"]).toBe("no-store");
+      const row = await db.booking.findUniqueOrThrow({
+        where: { id: booking.id },
+      });
+      expect(res.body).toEqual({
+        ...booking,
+        status: "CANCELLED",
+        cancelledAt: row.cancelledAt?.toISOString(),
+      });
+      await post().expect(failure(409, "BOOKING_ALREADY_CANCELLED"));
+      const history = await api.get(mine).set(headers).expect(200);
+      expect(history.body.bookings).toMatchObject([
+        { ...res.body, canCancel: false },
+      ]);
+    }
+    await inventory(db, input.eventId, 4, 0);
+    const late = await book({ eventId: other, key: id() });
+    await db.event.update({
+      where: { id: other },
+      data: { dateTime: new Date(0) },
+    });
+    await api
+      .post(cancelPath(late.booking.id))
+      .set(proof)
+      .set("Cookie", await cookie(db, input.userId))
+      .expect(failure(409, "EVENT_ALREADY_STARTED"));
+    await inventory(db, other, 2, 1);
+  }));
