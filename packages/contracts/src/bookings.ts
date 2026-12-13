@@ -41,4 +41,5 @@ export const bookingHistory = z.strictObject({
 });
 export type BookingHistory = z.infer<typeof bookingHistory>;
 
-export const cancellationBody = z.unknown();
+export const emptyBookingFields = z.strictObject({});
+export const cancellationBody = emptyBookingFields.optional();

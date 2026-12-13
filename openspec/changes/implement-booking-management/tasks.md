@@ -20,7 +20,7 @@ Use Vitest in the owning workspace's `tests/unit/` and fake repository ports for
 
 ## 3. Owner cancellation and rollback
 
-- [ ] 3.1 MGMT-04/05 — Drive UUID validation, strict empty query and cancellation input contracts. Test canonical case, bodyless and empty-object requests, malformed IDs and rejected quantity, status, owner and event fields.
+- [x] 3.1 MGMT-04/05 — Drive UUID validation, strict empty query and cancellation input contracts. Test canonical case, bodyless and empty-object requests, malformed IDs and rejected quantity, status, owner and event fields.
 - [ ] 3.2 MGMT-01/04/05 — Use a fake cancellation port to verify the service sends only the trusted owner and booking IDs once. Verify missing, already-cancelled and started outcomes and that an updated booking is returned without a separate service-level seat write.
 - [ ] 3.3 MGMT-01 — Drive an owner-scoped booking locator in the real repository. Verify missing and foreign UUIDs have the same outcome for both roles, even on cancelled records. Check persisted booking, timestamps and inventory remain unchanged.
 - [ ] 3.4 MGMT-04 — Drive the event-first locked transaction and conditional CONFIRMED transition. From six seats with one available and bookings of three and two, cancel three. Verify four available, six total, exactly one cancellation time, unchanged original key and amounts, and no change to the second booking.
