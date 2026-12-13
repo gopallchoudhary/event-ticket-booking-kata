@@ -4,6 +4,7 @@ import { EventsManagement } from "@repo/services";
 import { Router } from "express";
 import { createDbWrite } from "../../common/utils/db-write";
 import { createCors } from "../../config/cors";
+import { createSessionsService } from "../auth/auth.module";
 import { EventController } from "./event.controller";
 import { createEventRoutes } from "./event.routes";
 
@@ -24,6 +25,7 @@ export function createEventsModule(
   const controller = new EventController(
     new EventsManagement(new PrismaEvents(db, createDbWrite(db))),
   );
-  router.use(createEventRoutes(controller));
+  const sessions = auth ? createSessionsService(auth.secret, db) : undefined;
+  router.use(createEventRoutes(controller, auth, sessions));
   return router;
 }

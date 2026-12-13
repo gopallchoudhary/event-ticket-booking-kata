@@ -6,7 +6,14 @@ import { createApp } from "../../src/app";
 import { checkIdentity, type Identity } from "../../src/config/database-target";
 import { passwords } from "../../src/modules/auth/auth.passwords";
 import { account, withAccount } from "./auth-fixture";
-import { booking, bookingSql, id, testUrl, transaction, verify } from "./fixtures";
+import {
+  booking,
+  bookingSql,
+  id,
+  testUrl,
+  transaction,
+  verify,
+} from "./fixtures";
 
 async function cleanupEvents(ids: string[], userIds: string[] = []) {
   if (ids.length === 0 && userIds.length === 0) return;
@@ -132,7 +139,8 @@ it("enforces CSRF/origin, JSON content-type, authentication, ADMIN role, and fai
 
   await withAccount(userAcct, async () => {
     await withAccount(adminAcct, async (db) => {
-      const api = request(createApp(undefined, authSettings, db));
+      const app = createApp(undefined, authSettings, db);
+      const api = request(app);
       const noAuthApi = request(createApp(undefined, undefined, db));
       const downStorage = createClient(
         "postgresql://tickets_test:bad@127.0.0.1:59999/tickets_test",
@@ -163,8 +171,8 @@ it("enforces CSRF/origin, JSON content-type, authentication, ADMIN role, and fai
           VALUES (${adminAcct.name}, ${adminAcct.email}, ${adminHash}, 'ADMIN'::"Role")
         `;
 
-        const userAgent = request.agent(api.app);
-        const adminAgent = request.agent(api.app);
+        const userAgent = request.agent(app);
+        const adminAgent = request.agent(app);
         await userAgent
           .post("/api/auth/login")
           .set(csrfHeaders)
@@ -221,10 +229,7 @@ it("enforces CSRF/origin, JSON content-type, authentication, ADMIN role, and fai
 
         for (const call of [
           userAgent.post("/api/events").set(csrfHeaders).send({}),
-          userAgent
-            .patch(`/api/events/${missingId}`)
-            .set(csrfHeaders)
-            .send({}),
+          userAgent.patch(`/api/events/${missingId}`).set(csrfHeaders).send({}),
           userAgent
             .post(`/api/events/${missingId}/seats`)
             .set(csrfHeaders)
@@ -237,7 +242,9 @@ it("enforces CSRF/origin, JSON content-type, authentication, ADMIN role, and fai
         }
 
         // Database outage -> 503 EVENTS_UNAVAILABLE without leaking internals.
-        const downApi = request(createApp(undefined, authSettings, downStorage));
+        const downApi = request(
+          createApp(undefined, authSettings, downStorage),
+        );
         const downRes = await downApi.get("/api/events");
         expect(downRes.status).toBe(503);
         expect(downRes.body.error.code).toBe("EVENTS_UNAVAILABLE");
@@ -354,7 +361,9 @@ it("executes ADMIN create, update, add-seats, soft-delete, and concurrent HTTP c
       ]);
       expect([s1.status, s2.status]).toEqual([200, 200]);
 
-      const afterSeats = await request(app).get(`/api/events/${created.body.id}`);
+      const afterSeats = await request(app).get(
+        `/api/events/${created.body.id}`,
+      );
       expect(afterSeats.status).toBe(200);
       expect(afterSeats.body).toMatchObject({
         totalSeats: 28,
