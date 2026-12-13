@@ -11,6 +11,7 @@ USER
 ADMIN
 }
 model User {
+sessions Session[]
 id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
 name String
 email String
@@ -19,4 +20,16 @@ role Role @default(USER)
 createdAt DateTime @default(now()) @db.Timestamptz(3)
 updatedAt DateTime @default(now()) @db.Timestamptz(3)
 @@map("users")
+}
+model Session {
+id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+userId String @db.Uuid
+user User @relation(fields:[userId],references:[id],onDelete:Restrict)
+refreshTokenHash String @unique
+expiresAt DateTime @db.Timestamptz(3)
+revokedAt DateTime? @db.Timestamptz(3)
+createdAt DateTime @default(now()) @db.Timestamptz(3)
+updatedAt DateTime @default(now()) @db.Timestamptz(3)
+@@index([userId])
+@@map("sessions")
 }
