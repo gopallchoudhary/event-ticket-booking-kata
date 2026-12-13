@@ -48,7 +48,7 @@ Check status, staged and unstaged diffs before each commit. Stage only related f
 
 ## 6. Final verification (WS-05, WS-06, VERIFY-07)
 
-- [ ] 6.1 Reproduce the CI sequence from a clean checkout. Run frozen installation, generation, formatting check, lint, type checks, builds, unit tests and V8 coverage, followed by guarded test migration and integration tests twice. Verify a wrong target, failed migration, empty suite and broken assertion each fail in disposable checks. Record actual local results and any unverified hosted checks.
+- [x] 6.1 Reproduce the CI sequence from a clean checkout. Run frozen installation, generation, formatting check, lint, type checks, builds, unit tests and V8 coverage, followed by guarded test migration and integration tests twice. Verify a wrong target, failed migration, empty suite and broken assertion each fail in disposable checks. Record actual local results and any unverified hosted checks.
 - [ ] 6.2 Run strict OpenSpec validation and review the full change against every scenario. Verify RED/GREEN ordering, commit attribution, recorded hashes, no tracked credentials or generated output, and faithful AI histories or explicit pending exports. Update the AI usage record with actual assistance.
 
 ## Workflow follow-up
