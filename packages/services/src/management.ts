@@ -40,3 +40,16 @@ export class BookingManagement implements BookingManagementService {
     );
   }
 }
+
+export interface CancellationRepository {
+  cancelOwned(owner: string, id: string): Promise<BookingRecord>;
+}
+export interface CancellationService {
+  cancel(owner: string, id: string): Promise<BookingRecord>;
+}
+export class Cancellations implements CancellationService {
+  constructor(private readonly repo: CancellationRepository) {}
+  async cancel(owner: string, id: string): Promise<BookingRecord> {
+    throw Error("Unavailable");
+  }
+}

@@ -104,3 +104,23 @@ it("requests only the owner history and propagates storage failures", async () =
   expect(history).toHaveBeenCalledExactlyOnceWith("user");
   await expect(service.history("user")).rejects.toThrow("offline");
 });
+
+it("delegates only the owner and booking ID once", async () => {
+  const row = {
+    ...booking,
+    status: "CANCELLED",
+    cancelledAt: booking.bookedAt,
+  };
+  const cancelOwned = vi.fn().mockResolvedValueOnce(row);
+  const service = new management.Cancellations({ cancelOwned });
+  await expect(service.cancel("user", "one")).resolves.toEqual(row);
+  expect(cancelOwned).toHaveBeenCalledExactlyOnceWith("user", "one");
+  for (const code of [
+    "BOOKING_NOT_FOUND",
+    "BOOKING_ALREADY_CANCELLED",
+    "EVENT_ALREADY_STARTED",
+  ]) {
+    cancelOwned.mockRejectedValueOnce(Error(code));
+    await expect(service.cancel("user", "one")).rejects.toThrow(code);
+  }
+});
