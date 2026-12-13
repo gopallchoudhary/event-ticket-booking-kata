@@ -11,6 +11,11 @@ export function createApp(
   const controller = new OperationsController(availability);
   app.get("/api/ready", controller.ready);
   app.get("/api/health", controller.health);
+  app.use("/api", (_request, response) => {
+    response
+      .status(404)
+      .json({ error: { code: "NOT_FOUND", message: "API route not found." } });
+  });
   app.use("/api", apiError);
   return app;
 }
