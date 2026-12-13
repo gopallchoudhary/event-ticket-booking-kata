@@ -24,7 +24,8 @@ export function createClient(connectionString: string) {
   return new PrismaClient({
     adapter: new PrismaPg({
       connectionString,
-      connectionTimeoutMillis: 1200,
+      // A new TLS connection to Neon can take longer than the query itself.
+      connectionTimeoutMillis: 8000,
       statement_timeout: 1500,
       query_timeout: 1800,
     }),
