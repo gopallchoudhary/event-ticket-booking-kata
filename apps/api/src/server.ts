@@ -1,3 +1,4 @@
+import type { DatabaseClient } from "@repo/db";
 import cors from "cors";
 import { apiError } from "./errors";
 import { type Availability, AvailabilityService } from "@repo/services";
@@ -7,6 +8,7 @@ import express, { type Express } from "express";
 export function createApp(
   availability: Availability = new AvailabilityService(),
   auth?: { origin: string; secret: string },
+  _db?: DatabaseClient,
 ): Express {
   const app = express();
   app.use("/api/auth", (_req, res, next) => {
@@ -58,14 +60,12 @@ export function createApp(
         /\/(register|login)\/?$/i.test(req.path) &&
         !req.is("application/json")
       ) {
-        res
-          .status(415)
-          .json({
-            error: {
-              code: "UNSUPPORTED_MEDIA_TYPE",
-              message: "Expected application/json.",
-            },
-          });
+        res.status(415).json({
+          error: {
+            code: "UNSUPPORTED_MEDIA_TYPE",
+            message: "Expected application/json.",
+          },
+        });
         return;
       }
       next();

@@ -79,3 +79,41 @@ it("requires JSON credentials and protects parser errors", async () => {
     expect(broken.body.error.code).toBe("INVALID_JSON");
   }
 });
+import { account, withAccount } from "./auth-fixture";
+import { type DatabaseClient } from "@repo/db";
+const appFor = (db: DatabaseClient) => createApp(undefined, settings, db);
+const registration = account();
+it("registers without login and rejects duplicate or privileged submissions", () =>
+  withAccount(registration, async (db) => {
+    const api = request(appFor(db));
+    const submit = (input: object) =>
+      api.post("/api/auth/register").set(headers).send(input);
+    const bad = await submit({ ...registration, role: "ADMIN" });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error.code).toBe("VALIDATION_ERROR");
+    const r = await submit(registration);
+    expect(r.status).toBe(201);
+    const user = await db.user.findUniqueOrThrow({
+      where: { id: r.body.id },
+      include: { sessions: true },
+    });
+    expect(r.body).toEqual({
+      id: user.id,
+      name: "Alice",
+      email: registration.email,
+      role: "USER",
+    });
+    expect(user.sessions).toEqual([]);
+    expect(user.passwordHash).toMatch(/^\$2/);
+    expect(r.headers["set-cookie"]).toBeUndefined();
+    const dup = await submit({
+      ...registration,
+      email: " " + user.email.toUpperCase() + " ",
+    });
+    expect(dup.status).toBe(409);
+    expect(dup.body.error.code).toBe("EMAIL_TAKEN");
+    expect(
+      (await db.user.findUniqueOrThrow({ where: { id: user.id } }))
+        .passwordHash,
+    ).toBe(user.passwordHash);
+  }));
