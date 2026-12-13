@@ -259,3 +259,20 @@ it("lists only caller history for either role", () =>
         .expect(failure(400, "VALIDATION_ERROR"));
     }
   }));
+
+it("fails closed when history is unavailable", () =>
+  trial(async ({ db }) => {
+    for (const [app, code] of [
+      [createApp(), "EVENTS_UNAVAILABLE"],
+      [createApp(undefined, undefined, db), "AUTH_UNAVAILABLE"],
+    ] as const) {
+      await request(app).get(mine).expect(failure(503, code));
+      await request(app).get("/api/health").expect(200);
+    }
+    const app = express();
+    app.get(mine, noStoreAuthHeaders, () => {
+      throw Object.assign(Error("private-key"), { code: "P1001" });
+    });
+    app.use(errorMiddleware);
+    await request(app).get(mine).expect(failure(503, "EVENTS_UNAVAILABLE"));
+  }));
