@@ -414,3 +414,20 @@ it.each([true, false])(
       await inventory(db, input.eventId, 4, 0);
     }),
 );
+
+it("keeps the creation key bound through actual cancellation and deletion", () =>
+  trial(async ({ input, db, events, book }) => {
+    const { booking } = await book();
+    const cancelled = await cancellations(db).cancelOwned(
+      input.userId,
+      booking.id,
+    );
+    for (const remove of [false, true]) {
+      if (remove) await events.softDelete(input.eventId);
+      expect(await book()).toEqual({ kind: "existing", booking: cancelled });
+      await expect(book({ tickets: 1 })).rejects.toMatchObject({
+        code: "IDEMPOTENCY_CONFLICT",
+      });
+      await inventory(db, input.eventId, 4, 0);
+    }
+  }));
