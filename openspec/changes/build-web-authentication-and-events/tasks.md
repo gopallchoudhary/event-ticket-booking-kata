@@ -10,7 +10,7 @@ Read `AGENTS.md`, `apps/web/DESIGN.md`, `proposal.md`, `specs/`, and `design.md`
 ## 2. Typed events API client and TanStack Query hooks (`WEVT-01`, `WEVT-02`, `WEVT-03`, `WEVT-05`)
 
 - [x] 2.1 Drive `createEventsApi` (`list` and `getById`), filter query serialization, `@repo/contracts` response validation (`eventListResponse`, `eventDto`), and safe API error extraction in `apps/web/tests/component/events-api-queries.test.ts` using MSW (RED: run only `pnpm exec vitest run --project component apps/web/tests/component/events-api-queries.test.ts`). Implement `apps/web/src/modules/events/events.api.ts` and verify the test passes (GREEN).
-- [ ] 2.2 Drive `eventKeys`, `useEventsQuery`, and `useEventDetailQuery` (including malformed-UUID gating so invalid route IDs do not issue HTTP requests and `404 EVENT_NOT_FOUND` handling) in `apps/web/tests/component/events-api-queries.test.ts` (RED -> GREEN running `events-api-queries.test.ts` and `api-client.test.ts`). Implement `apps/web/src/modules/events/events.queries.ts` and static category metadata/icon helpers in `apps/web/src/modules/events/category-meta.tsx`.
+- [x] 2.2 Drive `eventKeys`, `useEventsQuery`, and `useEventDetailQuery` (including malformed-UUID gating so invalid route IDs do not issue HTTP requests and `404 EVENT_NOT_FOUND` handling) in `apps/web/tests/component/events-api-queries.test.ts` (RED -> GREEN running `events-api-queries.test.ts` and `api-client.test.ts`). Implement `apps/web/src/modules/events/events.queries.ts` and static category metadata/icon helpers in `apps/web/src/modules/events/category-meta.tsx`.
 
 ## 3. Event catalog hero, filtering, URL sync, and card states (`WEVT-01`..`WEVT-04`, `WEVT-06`)
 

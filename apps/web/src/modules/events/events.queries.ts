@@ -1,33 +1,38 @@
-import { useQuery } from "@tanstack/react-query";
 import type { EventDto } from "@repo/contracts";
-import type { EventFilterInput, EventsApi } from "./events.api";
+import { useQuery } from "@tanstack/react-query";
+import {
+  type EventFilterInput,
+  type EventsApi,
+  isValidEventId,
+  serializeEventFilterParams,
+} from "./events.api";
 
 export const eventKeys = {
   all: ["events"] as const,
-  list: (_filter: EventFilterInput = {}) => ["events", "list"] as const,
-  detail: (_id: string) => ["events", "detail"] as const,
+  list: (filter: EventFilterInput = {}) =>
+    ["events", "list", serializeEventFilterParams(filter)] as const,
+  detail: (id: string) => ["events", "detail", id] as const,
 };
 
-export function useEventsQuery(
-  _api: EventsApi,
-  _filter: EventFilterInput = {},
-) {
+/** Queries active or filtered events with deterministic contract-validated keys. */
+export function useEventsQuery(api: EventsApi, filter: EventFilterInput = {}) {
+  const params = serializeEventFilterParams(filter);
   return useQuery<EventDto[]>({
-    queryKey: eventKeys.list(_filter),
-    queryFn: async () => {
-      throw new Error("useEventsQuery not implemented");
-    },
+    queryKey: ["events", "list", params] as const,
+    queryFn: () => api.list(filter),
+    staleTime: 30_000,
     retry: false,
   });
 }
 
-export function useEventDetailQuery(_api: EventsApi, _id: string | undefined) {
+/** Queries a single active event by UUID, skipping network calls when the ID is malformed. */
+export function useEventDetailQuery(api: EventsApi, id: string | undefined) {
+  const valid = isValidEventId(id);
   return useQuery<EventDto>({
-    queryKey: eventKeys.detail(_id ?? ""),
-    queryFn: async () => {
-      throw new Error("useEventDetailQuery not implemented");
-    },
-    enabled: false,
+    queryKey: eventKeys.detail(valid ? id : "invalid"),
+    queryFn: () => api.getById(id ?? ""),
+    enabled: valid,
+    staleTime: 30_000,
     retry: false,
   });
 }
