@@ -1,10 +1,18 @@
-import type { Replacement } from "@repo/services";
-import type { Issuer, SessionRepository } from "@repo/services";
 import { randomUUID } from "node:crypto";
-import { AuthFailure, type UserRepository, type User } from "@repo/services";
+import {
+  type Replacement,
+  type Issuer,
+  type SessionRepository,
+  AuthFailure,
+  type UserRepository,
+  type User,
+} from "@repo/services";
 import type { DatabaseClient } from "@repo/db";
 export class PrismaUsers implements UserRepository {
-  constructor(private readonly db: Pick<DatabaseClient, "$queryRaw">) {}
+  constructor(
+    private readonly db: Pick<DatabaseClient, "$queryRaw">,
+    private readonly write: Write,
+  ) {}
   async find(email: string) {
     const [user] = await this.db.$queryRaw<
       (User & { passwordHash: string })[]
@@ -12,11 +20,13 @@ export class PrismaUsers implements UserRepository {
     return user ?? null;
   }
   async create(data: Omit<User, "id"> & { passwordHash: string }) {
-    const [user] = await this.db.$queryRaw<
-      User[]
-    >`INSERT INTO users(name,email,"passwordHash",role)
+    const [user] = await this.write(
+      (tx) => tx.$queryRaw<
+        User[]
+      >`INSERT INTO users(name,email,"passwordHash",role)
 VALUES (${data.name},${data.email},${data.passwordHash},${data.role}::"Role")
-ON CONFLICT (lower(btrim(email))) DO NOTHING RETURNING id,name,email,role::text`;
+ON CONFLICT (lower(btrim(email))) DO NOTHING RETURNING id,name,email,role::text`,
+    );
     if (!user) throw new AuthFailure("EMAIL_TAKEN");
     return user;
   }

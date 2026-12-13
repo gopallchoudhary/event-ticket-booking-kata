@@ -13,7 +13,7 @@ it("maps only normalized email conflicts and preserves the first profile", async
           "test",
           (await tx.$queryRawUnsafe<Identity[]>(identitySql))[0]!,
         );
-        const users = new PrismaUsers(tx);
+        const users = new PrismaUsers(tx, (work) => work(tx));
         const data = {
           name: "Alice",
           email: id() + "@example.com",
@@ -108,7 +108,7 @@ it("creates independent fixed sessions and rolls back interrupted writes", async
         return value;
       });
     const user = await write((tx) =>
-      new PrismaUsers(tx).create({
+      new PrismaUsers(tx, (work) => work(tx)).create({
         name: data.name,
         email: data.email,
         role: "USER",

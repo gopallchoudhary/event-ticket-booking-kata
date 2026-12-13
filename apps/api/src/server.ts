@@ -1,15 +1,12 @@
 import cookieParser from "cookie-parser";
 import { protect } from "./authorize";
-import { Sessions } from "@repo/services";
-import { PrismaSessions, type Write } from "@repo/repositories";
+import { PrismaUsers, PrismaSessions, type Write } from "@repo/repositories";
 import { Tokens } from "./tokens";
-import { identitySql } from "@repo/db";
+import { type DatabaseClient, identitySql } from "@repo/db";
 import { checkIdentity, type Identity } from "./database-target";
-import { Authentication } from "@repo/services";
-import { PrismaUsers } from "@repo/repositories";
+import { Sessions, Authentication } from "@repo/services";
 import { AuthController } from "./auth";
 import { passwords } from "./passwords";
-import type { DatabaseClient } from "@repo/db";
 import cors from "cors";
 import { apiError } from "./errors";
 import { type Availability, AvailabilityService } from "@repo/services";
@@ -104,7 +101,7 @@ export function createApp(
       (_req, res) => res.json(res.locals.user),
     );
     const controller = new AuthController(
-      new Authentication(new PrismaUsers(db), passwords),
+      new Authentication(new PrismaUsers(db, write), passwords),
       sessions,
       auth.origin.startsWith("https:"),
     );
@@ -112,12 +109,7 @@ export function createApp(
     app.post("/api/auth/login", controller.login);
     app.post("/api/auth/refresh", controller.refresh);
     app.post("/api/auth/logout", controller.logout);
-  }
-  app.post(
-    ["/api/auth/login", "/api/auth/logout", "/api/auth/refresh"],
-    unavailable,
-  );
-  app.get("/api/auth/me", unavailable);
+  } else app.get("/api/auth/me", unavailable);
   app.use("/api", (_request, response) => {
     response
       .status(404)

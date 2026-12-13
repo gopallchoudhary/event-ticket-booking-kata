@@ -1,9 +1,7 @@
-import { login } from "@repo/contracts";
-import type { SessionService } from "@repo/services";
 import { cookies } from "./cookies";
 import type { RequestHandler } from "express";
-import type { AuthService } from "@repo/services";
-import { registration, publicUser } from "@repo/contracts";
+import type { AuthService, SessionService } from "@repo/services";
+import { login, registration, publicUser } from "@repo/contracts";
 export class AuthController {
   constructor(
     private readonly service: AuthService,
@@ -17,11 +15,9 @@ export class AuthController {
         req.cookies.refresh_token,
       ))
     ) {
-      res
-        .status(401)
-        .json({
-          error: { code: "UNAUTHENTICATED", message: "Sign in required." },
-        });
+      res.status(401).json({
+        error: { code: "UNAUTHENTICATED", message: "Sign in required." },
+      });
       return;
     }
     const options = {

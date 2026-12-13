@@ -17,11 +17,9 @@ export const apiError: ErrorRequestHandler = (
     return;
   }
   if (error instanceof AuthFailure && error.code === "INVALID_REFRESH") {
-    response
-      .status(401)
-      .json({
-        error: { code: error.code, message: "Invalid refresh credential." },
-      });
+    response.status(401).json({
+      error: { code: error.code, message: "Invalid refresh credential." },
+    });
     return;
   }
   if (error instanceof AuthFailure && error.code === "EMAIL_TAKEN") {
