@@ -26,3 +26,4 @@ export const publicUser = z.object({
 });
 export type Profile = z.infer<typeof publicUser>;
 export const login = z.strictObject({ email, password });
+export * from "./events";
