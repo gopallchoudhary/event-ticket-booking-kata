@@ -145,3 +145,5 @@ Keep both JWT_ACCESS_SECRET and WEB_ORIGIN unset to disable authentication while
 Send the configured Origin and `X-CSRF-Protection: 1` on every authentication POST. Send registration and login as application/json. Use credentialed requests from the configured site. OPTIONS preflight permits GET, POST and these headers. Missing browser proof returns 403 CSRF_REJECTED. Wrong media returns 415 UNSUPPORTED_MEDIA_TYPE.
 
 POST /api/auth/register with JSON name, email and password (8 Unicode characters minimum, 72 UTF-8 bytes maximum). A 201 profile requires a separate login. Duplicate email returns 409. See [auth contracts](docs/openapi.yaml).
+
+POST /api/auth/login with email and password. A successful login returns the profile and sets host-only HttpOnly SameSite=Lax cookies access_token (/api, 15 minutes) and refresh_token (/api/auth, seven days). HTTPS uses Secure. Use the same site for the API and web origin. Invalid credentials return 401.

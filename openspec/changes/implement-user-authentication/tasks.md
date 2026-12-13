@@ -34,7 +34,7 @@ For each missing behavior within each task, write one focused test, run it and c
 - [x] 4.2 Test token creation with controlled time and injected randomness. Verify JWT claims, distinct identifiers, 900-second lifetime, opaque refresh entropy and digest-only persistence inputs.
 - [x] 4.3 Drive session creation against real PostgreSQL. Verify fixed seven-day deadlines, unique hashes, correct user links and two independent sessions. Inject a pre-commit failure and check rollback.
 - [x] 4.4 Drive cookie issuance using local and HTTPS response headers. Verify exact paths, HttpOnly, SameSite, Secure policy, lifetimes and no Domain. Ensure raw credentials appear only in the intended Set-Cookie fields.
-- [ ] 4.5 Wire POST login and test two independent Supertest agents, credential failures, unavailable storage and safe diagnostics. Verify status, body, session count and no cookies on failure. Update OpenAPI and exercise the documented login sequence.
+- [x] 4.5 Wire POST login and test two independent Supertest agents, credential failures, unavailable storage and safe diagnostics. Verify status, body, session count and no cookies on failure. Update OpenAPI and exercise the documented login sequence.
 
 ## 5. Authorization and administrator provisioning (AUTH-06–07, AUTH-12)
 

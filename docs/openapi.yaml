@@ -7,6 +7,44 @@ info:
     Authentication responses use Cache-Control no-store.
   version: 1.0.0
 paths:
+  /api/auth/login:
+    post:
+      summary: Verify email and password and start a device session
+      parameters:
+        - { in: header, name: Origin, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Protection,
+            required: true,
+            schema: { type: string, enum: ["1"] },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password:
+                  {
+                    type: string,
+                    minLength: 1,
+                    description: Maximum 72 UTF-8 bytes,
+                  }
+      responses:
+        "200":
+          description: Public profile and both HTTP-only cookies
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+        "400": { description: VALIDATION_ERROR }
+        "401": { description: INVALID_CREDENTIALS }
+        "403": { description: CSRF_REJECTED }
+        "415": { description: UNSUPPORTED_MEDIA_TYPE }
+        "503": { description: AUTH_UNAVAILABLE }
   /api/auth/register:
     post:
       summary: Register a USER and require a separate login
