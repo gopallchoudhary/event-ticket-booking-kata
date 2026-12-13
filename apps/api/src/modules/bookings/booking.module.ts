@@ -1,6 +1,6 @@
 import { ManagementController } from "./management.controller";
-import { BookingManagement } from "@repo/services";
-import { PrismaManagement } from "@repo/repositories";
+import { BookingManagement, Cancellations } from "@repo/services";
+import { PrismaManagement, PrismaCancellations } from "@repo/repositories";
 import type { Router } from "express";
 import type { DatabaseClient } from "@repo/db";
 import { Bookings, type SessionService } from "@repo/services";
@@ -28,9 +28,15 @@ export function createManagementModule(
   auth?: { origin: string; secret: string },
 ): Router {
   const controller = db
-    ? new ManagementController(new BookingManagement(new PrismaManagement(db)))
+    ? new ManagementController(
+        new BookingManagement(new PrismaManagement(db)),
+        new Cancellations(
+          new PrismaCancellations(createDbWrite(db, "booking")),
+        ),
+      )
     : undefined;
   return managementRoutes(
+    auth?.origin,
     controller,
     db && auth ? createSessionsService(auth.secret, db) : undefined,
   );
