@@ -253,3 +253,56 @@ it.each(["event", "booking"])(
     }),
   10000,
 );
+
+import { PrismaBookings, PrismaEvents, type Write } from "@repo/repositories";
+async function overlap(
+  db: DatabaseClient,
+  first: (write: Write) => Promise<unknown>,
+  second: () => Promise<unknown>,
+) {
+  let pending: Promise<unknown> | undefined;
+  const hold: Write = (work) =>
+    createDbWrite(
+      db,
+      "booking",
+    )(async (tx) => {
+      const value = await work(tx);
+      pending = second().catch((e) => e);
+      const deadline = Date.now() + 900;
+      while (Date.now() < deadline) {
+        const [row] = await tx.$queryRaw<
+          { waiting: boolean }[]
+        >`SELECT EXISTS(SELECT FROM pg_locks WHERE NOT granted AND pg_backend_pid()=ANY(pg_blocking_pids(pid))) AS waiting`;
+        if (row?.waiting) return value;
+      }
+      throw Error("Missing contention");
+    });
+  try {
+    await first(hold);
+    return await pending;
+  } finally {
+    await pending;
+  }
+}
+it.each([true, false])(
+  "serializes cancellations targeting same booking %s",
+  (same) =>
+    trial(async ({ db, input, book }) => {
+      const a = await book();
+      const b = await book({ key: id() });
+      const result = await overlap(
+        db,
+        (w) =>
+          new PrismaCancellations(w).cancelOwned(input.userId, a.booking.id),
+        () =>
+          cancellations(db).cancelOwned(
+            input.userId,
+            same ? a.booking.id : b.booking.id,
+          ),
+      );
+      expect(result).toMatchObject(
+        same ? { code: "BOOKING_ALREADY_CANCELLED" } : { status: "CANCELLED" },
+      );
+      await inventory(db, input.eventId, same ? 2 : 4, same ? 1 : 0);
+    }),
+);
