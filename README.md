@@ -22,6 +22,8 @@ The API accepts `PORT` as ASCII digits from 1 through 65535. Leading zeros are a
 
 Development reads optional `apps/api/.env`. Test mode reads only `apps/api/.env.test`. Production reads no local file. The launcher selects the mode even if a file contains `NODE_ENV`. An explicit process port wins over the file, including an invalid override. A missing file leaves the default available. Compose still requires its own credentials.
 
+The API reads only the selected file's password for local PostgreSQL. Blank or missing local credentials disable the database. Production accepts only a process `DATABASE_URL` with a PostgreSQL scheme, host and database. Omit it for liveness only. A malformed value stops startup. Keep all database configuration out of Vite.
+
 If startup reports an invalid setting, check the named process value first, then the selected file's port. For a file read failure, check permissions on the named API file. Restart after editing. Avoid printing or sharing private values.
 
 ## Workspace
