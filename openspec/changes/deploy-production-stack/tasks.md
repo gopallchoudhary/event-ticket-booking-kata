@@ -1,7 +1,7 @@
 # Tasks
 
 ## 1. Production target
-- [ ] 1.1 DEPLOY-02 use RED and GREEN unit commits for the Neon connection guard.
+- [x] 1.1 DEPLOY-02 use RED and GREEN unit commits for the Neon connection guard.
 
 ## 2. Delivery infrastructure
 - [ ] 2.1 DEPLOY-01/02 package the API and migration tooling and verify the image and Compose routing with disposable settings.
