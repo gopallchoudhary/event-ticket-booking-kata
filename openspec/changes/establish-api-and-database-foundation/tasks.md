@@ -31,7 +31,7 @@ Check status, staged and unstaged diffs before each commit. Stage only related f
 
 - [x] 4.1 Drive the event columns and category restrictions with catalog and round-trip checks. Verify all five categories and reject an unsupported value. Test normalized code uniqueness for creation and update, including a soft-deleted original.
 - [x] 4.2 Drive inventory constraints with valid zero and full availability plus negative and over-capacity writes. Verify rejection leaves the original counts unchanged. Inspect the active event listing index and ordering columns.
-- [ ] 4.3 Test event prices of zero and 19.99. Drive rejection of negative, non-finite and excess-scale amounts through real PostgreSQL writes. Confirm 1.005 cannot become a rounded persisted value.
+- [x] 4.3 Test event prices of zero and 19.99. Drive rejection of negative, non-finite and excess-scale amounts through real PostgreSQL writes. Confirm 1.005 cannot become a rounded persisted value.
 - [ ] 4.4 Drive bookings with UUID links, timestamps, required key and integer quantity. Verify missing parents, zero and negative tickets fail. Test both allowed statuses, unknown status and each invalid cancellation timestamp combination. Verify history and event-status indexes.
 - [ ] 4.5 Drive both snapshot amount checks and the exact total equation. Verify three tickets at 19.99 persist 59.97, an incorrect total fails, and changing the event price or soft-deleting an event with cancelled history preserves the booking values.
 - [ ] 4.6 Drive per-user key uniqueness across events and cancelled records. Prove separate users or different keys can persist independently. Use independent connections, observed lock contention and bounded teardown to verify only one duplicate insert commits.
