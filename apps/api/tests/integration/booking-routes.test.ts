@@ -276,3 +276,72 @@ it("fails closed when history is unavailable", () =>
     app.use(errorMiddleware);
     await request(app).get(mine).expect(failure(503, "EVENTS_UNAVAILABLE"));
   }));
+
+const cancelPath = (bookingId: string) =>
+  "/api/bookings/" + bookingId + "/cancel";
+it("guards cancellation and conceals other owners", () =>
+  trial(async ({ input, second, db, book }) => {
+    const { booking } = await book();
+    const api = request(createApp(undefined, auth, db));
+    const path = cancelPath(booking.id);
+    const options = {
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "Content-Type,X-CSRF-Protection",
+    };
+    const preflight = await api
+      .options(path)
+      .set({ ...options, Origin: auth.origin })
+      .expect(204);
+    expect(preflight.headers["access-control-allow-headers"]).toContain(
+      "X-CSRF-Protection",
+    );
+    expect(preflight.headers["access-control-allow-methods"]).toContain("POST");
+    expect(
+      (
+        await api
+          .options(path)
+          .set({ ...options, Origin: "https://elsewhere.example" })
+      ).headers["access-control-allow-origin"],
+    ).toBeUndefined();
+    await api.post(path).expect(failure(403, "CSRF_REJECTED"));
+    await api.post(path).set(proof).expect(failure(401, "UNAUTHENTICATED"));
+    for (const mode of ["revoked", "expired"])
+      await api
+        .post(path)
+        .set(proof)
+        .set("Cookie", await cookie(db, input.userId, mode))
+        .expect(failure(401, "UNAUTHENTICATED"));
+    const headers = { ...proof, Cookie: await cookie(db, input.userId) };
+    await api
+      .post(path)
+      .set({ ...headers, Origin: "https://other.example" })
+      .expect(failure(403, "CSRF_REJECTED"));
+    await api
+      .post(path)
+      .set(headers)
+      .send("text")
+      .expect(failure(415, "UNSUPPORTED_MEDIA_TYPE"));
+    await api
+      .post(path)
+      .set(headers)
+      .type("json")
+      .send("{")
+      .expect(failure(400, "INVALID_JSON"));
+    for (const post of [
+      api.post(cancelPath("bad")),
+      api.post(path + "?userId=" + second),
+      api.post(path).send({ tickets: 1 }),
+      api.post(path).send({ userId: second }),
+    ])
+      await post.set(headers).expect(failure(400, "VALIDATION_ERROR"));
+    for (const role of ["USER", "ADMIN"] as const) {
+      await db.user.update({ where: { id: second }, data: { role } });
+      const foreign = { ...proof, Cookie: await cookie(db, second) };
+      const absent = await api
+        .post(cancelPath(id()))
+        .set(foreign)
+        .expect(failure(404, "BOOKING_NOT_FOUND"));
+      await api.post(path).set(foreign).expect(404, absent.body);
+    }
+    await inventory(db, input.eventId, 2, 1);
+  }));
