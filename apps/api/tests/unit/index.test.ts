@@ -2,18 +2,23 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import express from "express";
 import http from "node:http";
 
-const { readFileSync, listen } = vi.hoisted(() => ({
+const { readFileSync, listen, close, once, disconnect } = vi.hoisted(() => ({
   readFileSync: vi.fn(),
   listen: vi.fn(),
+  close: vi.fn(),
+  once: vi.fn(),
+  disconnect: vi.fn(async () => {}),
 }));
-vi.mock("@repo/db", () => ({ createClient: vi.fn() }));
+vi.mock("@repo/db", () => ({
+  createClient: vi.fn(() => ({ $disconnect: disconnect })),
+}));
 vi.mock("node:fs", () => ({ readFileSync }));
 vi.mock("express", async (original) => {
   const module = await original<{ default: typeof express }>();
   return { default: Object.assign(vi.fn(module.default), module.default) };
 });
 vi.mock("node:http", () => ({
-  default: { createServer: vi.fn(() => ({ listen })) },
+  default: { createServer: vi.fn(() => ({ listen, close, once })) },
 }));
 
 const originalExitCode = process.exitCode;
@@ -72,4 +77,19 @@ it("listens once on the selected numeric port and announces readiness after bind
   expect(console.log).toHaveBeenCalledExactlyOnceWith(
     "http server is running on port 8123",
   );
+});
+it("closes HTTP before releasing a configured client on termination", async () => {
+  readFileSync.mockReturnValue("KATA_TEST_PASSWORD=synthetic");
+  const signals = vi.spyOn(process, "once").mockReturnValue(process);
+  await import("../../src/index");
+  const shutdown = signals.mock.calls.find(
+    ([signal]) => signal === "SIGTERM",
+  )?.[1];
+  expect(shutdown).toBeTypeOf("function");
+  shutdown?.();
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(disconnect).not.toHaveBeenCalled();
+  expect(once).toHaveBeenCalledExactlyOnceWith("close", expect.any(Function));
+  once.mock.calls[0]?.[1]();
+  expect(disconnect).toHaveBeenCalledTimes(1);
 });

@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { createClient } from "@repo/db";
+import { createClient, inspectDatabase } from "@repo/db";
 import { PrismaDatabaseProbe } from "@repo/repositories";
 import { testUrl, transaction } from "./fixtures";
 it("checks migrated relations read-only and releases blocked queries", async () => {
@@ -41,4 +41,11 @@ it("rejects a connection with no application schema", async () => {
   } finally {
     await db.$disconnect();
   }
+});
+it("uses the authenticated migration connection for preflight", async () => {
+  expect(await inspectDatabase(testUrl)).toEqual({
+    db: "tickets_test",
+    role: "tickets_test",
+    schema: "public",
+  });
 });
