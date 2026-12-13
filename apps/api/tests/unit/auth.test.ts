@@ -39,3 +39,34 @@ it("signs distinct bounded credentials and stores only a digest", () => {
   expect(next.access).not.toBe(pair.access);
   expect(next.refresh).not.toBe(pair.refresh);
 });
+it("pins JWT context and rejects exact expiry", () => {
+  const pair = tokens.issue(sub, sid, now, now + 604800);
+  expect(tokens.read(pair.access, now)).toEqual({ sub, sid });
+  const claims = {
+    sub,
+    sid,
+    iat: now,
+    exp: now + 900,
+    iss: "ticket-api",
+    aud: "ticket-web",
+    purpose: "access",
+    jti: randomUUID(),
+  };
+  const key = Buffer.from(secret, "hex");
+  for (const bad of [
+    "",
+    pair.access + "x",
+    jwt.sign(claims, key, { algorithm: "HS384" }),
+    jwt.sign(claims, "wrong"),
+    ...[
+      { sub: "bad" },
+      { sid: 1 },
+      { exp: undefined },
+      { iss: "other" },
+      { aud: "bad" },
+      { purpose: "x" },
+    ].map((p) => jwt.sign({ ...claims, ...p }, key)),
+  ])
+    expect(tokens.read(bad, now)).toBeNull();
+  expect(tokens.read(pair.access, now + 900)).toBeNull();
+});
