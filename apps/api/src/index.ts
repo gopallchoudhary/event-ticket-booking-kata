@@ -22,7 +22,7 @@ function init() {
   const service = new AvailabilityService(
     client ? new PrismaDatabaseProbe(client) : undefined,
   );
-  const server = http.createServer(createApp(service));
+  const server = http.createServer(createApp(service, runtime.auth));
   if (client) {
     server.once("close", () => {
       void client.$disconnect().catch(() => {
