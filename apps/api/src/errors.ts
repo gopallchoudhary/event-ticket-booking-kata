@@ -15,5 +15,13 @@ export const apiError: ErrorRequestHandler = (
       .json({ error: { code: "INVALID_JSON", message: "Malformed JSON." } });
     return;
   }
-  next(error);
+  if (response.headersSent) {
+    next(new Error("Internal server error."));
+    return;
+  }
+  response
+    .status(500)
+    .json({
+      error: { code: "INTERNAL_ERROR", message: "Internal server error." },
+    });
 };
