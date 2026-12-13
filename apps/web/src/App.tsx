@@ -160,6 +160,17 @@ export function AppView(props: AppViewProps) {
                     <DashboardPage
                       api={runtime.api}
                       coordinator={runtime.coordinator}
+                      bookingsApi={runtime.bookingsApi}
+                    />
+                  }
+                />
+                <Route
+                  path="/bookings"
+                  element={
+                    <DashboardPage
+                      api={runtime.api}
+                      coordinator={runtime.coordinator}
+                      bookingsApi={runtime.bookingsApi}
                     />
                   }
                 />

@@ -1,14 +1,19 @@
 import { LogOut, RefreshCw, ShieldCheck, UserCheck } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "../../../components/ui/Badge";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { buttonVariants } from "../../../components/ui/styles";
+import { createApiClient } from "../../../lib/api-client";
+import {
+  type BookingsApi,
+  createBookingsApi,
+} from "../../bookings/bookings.api";
+import { MyBookingsSection } from "../../bookings/components/MyBookingsSection";
 import type { AuthApi } from "../auth.api";
 import { useLogoutMutation, useSessionQuery } from "../auth.queries";
 import type { SessionCoordinator } from "../session-coordinator";
-import type { BookingsApi } from "../../bookings/bookings.api";
 
 export type DashboardPageProps = {
   api: AuthApi;
@@ -16,16 +21,24 @@ export type DashboardPageProps = {
   bookingsApi?: BookingsApi;
 };
 
-/** Authenticated dashboard preserving session controls and DESIGN.md surface hierarchy. */
-export function DashboardPage({ api, coordinator }: DashboardPageProps) {
+/** Authenticated dashboard preserving session controls and customer booking history. */
+export function DashboardPage({
+  api,
+  coordinator,
+  bookingsApi,
+}: DashboardPageProps) {
   const { data: user } = useSessionQuery(api);
   const logoutMutation = useLogoutMutation(api, coordinator);
   const [refreshing, setRefreshing] = useState(false);
+  const resolvedBookingsApi = useMemo(
+    () => bookingsApi ?? createBookingsApi(createApiClient()),
+    [bookingsApi],
+  );
 
   if (!user) return null;
 
   return (
-    <div className="mx-auto max-w-2xl py-6">
+    <div className="mx-auto max-w-4xl space-y-10 py-6">
       <Card surface="default" padding="featured">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
@@ -72,6 +85,8 @@ export function DashboardPage({ api, coordinator }: DashboardPageProps) {
           </Link>
         </div>
       </Card>
+
+      <MyBookingsSection bookingsApi={resolvedBookingsApi} />
     </div>
   );
 }
