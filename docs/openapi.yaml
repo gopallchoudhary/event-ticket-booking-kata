@@ -8,9 +8,16 @@ info:
   version: 1.0.0
 paths:
   /api/events:
-    get:
+    get: &catalogRead
       security: []
       summary: List active events with optional search, category, and date filters
+      description: |
+        Public read returning {"events":[]} when nothing matches. Includes sold-out
+        events and excludes deleted events. Only future starts qualify unless
+        includePast=true. Combine all filters with AND. Category is exact.
+        q matches literal text in name, venue or code ignoring case.
+        Date bounds include both endpoints and require a timezone.
+        Unknown or repeated parameters and invalid ranges return 400.
       parameters:
         - {
             in: query,
@@ -85,6 +92,9 @@ paths:
         "409": { description: EVENT_CODE_TAKEN }
         "415": { description: UNSUPPORTED_MEDIA_TYPE }
         "503": { description: AUTH_UNAVAILABLE or EVENTS_UNAVAILABLE }
+  /api/events/search:
+    get: *catalogRead
+
   /api/events/{id}:
     get:
       security: []

@@ -8,7 +8,7 @@ Use Vitest unit tests under each workspace's `tests/unit/`. Run the integration 
 
 - [x] 1.1 Drive `GET /api/events/search` with Supertest in `event-routes.test.ts`. Show that the configured API treats `search` as a malformed ID, then share the existing list route before `/:id`. Verify anonymous listing without auth settings, parity for existing filters, valid UUID lookup and unchanged rejection of other malformed IDs.
 - [x] 1.2 Verify both paths with empty results, missing storage (`503 EVENTS_UNAVAILABLE`), sold-out and deleted fixtures, started events with and without `includePast=true`, and equal start times ordered by UUID. Assert unchanged inventory and public DTOs.
-- [ ] 1.3 Document the public paths and existing shared parameters in `docs/openapi.yaml` and README. Compare response examples and errors with the routing tests.
+- [x] 1.3 Document the public paths and existing shared parameters in `docs/openapi.yaml` and README. Compare response examples and errors with the routing tests.
 
 ## 2. Name and venue (EVT-09, EVT-11)
 
