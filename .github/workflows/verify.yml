@@ -20,6 +20,7 @@ jobs:
       - name: Install the workspace package manager
         run: npm install --global "$(node -p "require('./package.json').packageManager")"
       - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm check-types
@@ -34,6 +35,8 @@ jobs:
           "${db[@]}" up -d --wait
           name=$("${db[@]}" exec -T postgres psql -U tickets_test -d tickets_test -Atc 'SELECT current_database()')
           test "$name" = tickets_test
+      - run: pnpm db:migrate:test
+      - run: pnpm test:integration
       - name: Report pending suites
         run: |
-          echo "Pending first application tests: integration, component and browser." >> "$GITHUB_STEP_SUMMARY"
+          echo "Pending first application tests: component and browser." >> "$GITHUB_STEP_SUMMARY"
