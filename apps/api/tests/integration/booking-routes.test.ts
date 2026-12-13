@@ -386,3 +386,50 @@ it("returns cancelled snapshots for both roles and refuses repeats and late requ
       .expect(failure(409, "EVENT_ALREADY_STARTED"));
     await inventory(db, other, 2, 1);
   }));
+
+it(
+  "reconciles a lost cancellation response under HTTP contention",
+  () =>
+    trial(async ({ db, input, book }) => {
+      const { booking } = await book();
+      const api = request(createApp(undefined, auth, db));
+      const headers = { ...proof, Cookie: await cookie(db, input.userId) };
+      const path = cancelPath(booking.id);
+      const post = () => api.post(path).set(headers);
+      let responses: Promise<request.Response[]> | undefined;
+      await transaction(async (c) => {
+        await c.query("SELECT id FROM events WHERE id=$1 FOR UPDATE", [
+          input.eventId,
+        ]);
+        responses = Promise.all([post(), post()]);
+        await waitForBlocked(c, 2);
+      });
+      const pair = await responses;
+      expect(pair?.map((r) => r.status).sort()).toEqual([200, 409]);
+      const history = await api.get(mine).set(headers).expect(200);
+      const success = pair?.find((r) => r.status === 200);
+      expect(history.body.bookings).toMatchObject([
+        { ...success?.body, status: "CANCELLED", canCancel: false },
+      ]);
+      await post().expect(failure(409, "BOOKING_ALREADY_CANCELLED"));
+      expect(
+        (
+          await db.booking.findUniqueOrThrow({ where: { id: booking.id } })
+        ).cancelledAt?.toISOString(),
+      ).toBe(success?.body.cancelledAt);
+      await inventory(db, input.eventId, 4, 0);
+      await request(createApp())
+        .post(path)
+        .expect(failure(503, "EVENTS_UNAVAILABLE"));
+      await request(createApp(undefined, undefined, db))
+        .post(path)
+        .expect(failure(503, "AUTH_UNAVAILABLE"));
+      const broken = express();
+      broken.post(path, noStoreAuthHeaders, () => {
+        throw Error("private-key");
+      });
+      broken.use(errorMiddleware);
+      await request(broken).post(path).expect(failure(500, "INTERNAL_ERROR"));
+    }),
+  15000,
+);
