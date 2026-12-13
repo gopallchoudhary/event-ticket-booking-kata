@@ -3,11 +3,14 @@ import { QueryClient } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { HttpResponse, http } from "msw";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { AppView } from "../../src/App";
 import type { AuthApi } from "../../src/modules/auth/auth.api";
+import { LoginPage } from "../../src/modules/auth/pages/LoginPage";
 import { SessionCoordinator } from "../../src/modules/auth/session-coordinator";
 import { apiUrl, setupMswServer } from "../helpers/msw";
+import { QueryClientProvider } from "@tanstack/react-query";
 
 const userProfile: Profile = {
   id: "00000000-0000-4000-8000-000000000001",
@@ -185,5 +188,88 @@ describe("Responsive Event Tickets shell and public landing routes", () => {
       await screen.findByRole("link", { name: /sign in to reserve tickets/i }),
     ).toBeInTheDocument();
     coordinator.dispose();
+  });
+
+  it("returns to valid relative state.from after login, rejects unsafe external from, and drops starter indigo styles", async () => {
+    const user = userEvent.setup();
+
+    const unsafeDeps = makeAuthDeps(null);
+    unsafeDeps.api.login = vi.fn(async () => userProfile);
+
+    const unsafeView = render(
+      <QueryClientProvider client={unsafeDeps.queryClient}>
+        <MemoryRouter
+          initialEntries={[
+            { pathname: "/login", state: { from: "//evil.example/phish" } },
+          ]}
+        >
+          <Routes>
+            <Route
+              path="/login"
+              element={
+                <LoginPage
+                  api={unsafeDeps.api}
+                  coordinator={unsafeDeps.coordinator}
+                />
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={<div>Dashboard destination</div>}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(unsafeView.container.innerHTML).not.toMatch(/indigo-/);
+    await user.type(screen.getByLabelText(/^email$/i), "alice@example.com");
+    await user.type(screen.getByLabelText(/^password$/i), "StrongPass123!");
+    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
+    expect(
+      await screen.findByText("Dashboard destination"),
+    ).toBeInTheDocument();
+    unsafeView.unmount();
+    unsafeDeps.coordinator.dispose();
+
+    const validDeps = makeAuthDeps(null);
+    validDeps.api.login = vi.fn(async () => userProfile);
+
+    render(
+      <QueryClientProvider client={validDeps.queryClient}>
+        <MemoryRouter
+          initialEntries={[
+            {
+              pathname: "/login",
+              state: { from: `/events/${sampleEvent.id}` },
+            },
+          ]}
+        >
+          <Routes>
+            <Route
+              path="/login"
+              element={
+                <LoginPage
+                  api={validDeps.api}
+                  coordinator={validDeps.coordinator}
+                />
+              }
+            />
+            <Route
+              path={`/events/${sampleEvent.id}`}
+              element={<div>Event return destination</div>}
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    await user.type(screen.getByLabelText(/^email$/i), "alice@example.com");
+    await user.type(screen.getByLabelText(/^password$/i), "StrongPass123!");
+    await user.click(screen.getByRole("button", { name: /^sign in$/i }));
+    expect(
+      await screen.findByText("Event return destination"),
+    ).toBeInTheDocument();
+    validDeps.coordinator.dispose();
   });
 });
