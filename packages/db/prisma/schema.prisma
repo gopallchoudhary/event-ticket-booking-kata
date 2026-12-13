@@ -77,5 +77,6 @@ bookedAt DateTime @default(now()) @db.Timestamptz(3)
 updatedAt DateTime @default(now()) @db.Timestamptz(3)
 @@index([userId, bookedAt, id])
 @@index([eventId,status])
+@@unique([userId,idempotencyKey])
 @@map("bookings")
 }
