@@ -1,5 +1,8 @@
 import type { EventDto } from "@repo/contracts";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, waitFor } from "@testing-library/react";
 import { HttpResponse, http } from "msw";
+import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { createApiClient } from "../../src/lib/api-client";
 import {
@@ -7,6 +10,11 @@ import {
   getEventErrorMessage,
   isEventNotFoundError,
 } from "../../src/modules/events/events.api";
+import {
+  eventKeys,
+  useEventDetailQuery,
+  useEventsQuery,
+} from "../../src/modules/events/events.queries";
 import { apiUrl, setupMswServer } from "../helpers/msw";
 
 const sampleEvent: EventDto = {
@@ -140,5 +148,87 @@ describe("createEventsApi", () => {
         "Catalog temporarily unavailable.",
       );
     }
+  });
+});
+
+function createWrapper() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client: queryClient }, children);
+}
+
+describe("events TanStack Query hooks", () => {
+  it("builds deterministic query keys and loads filtered events via useEventsQuery", async () => {
+    expect(eventKeys.list({ category: "CONCERT", q: " Jazz " })).toEqual([
+      "events",
+      "list",
+      { category: "CONCERT", q: "Jazz" },
+    ]);
+    expect(eventKeys.detail(sampleEvent.id)).toEqual([
+      "events",
+      "detail",
+      sampleEvent.id,
+    ]);
+
+    server.use(
+      http.get(apiUrl("/events"), () =>
+        HttpResponse.json({ events: [sampleEvent] }),
+      ),
+    );
+
+    const api = createEventsApi(createApiClient());
+    const { result } = renderHook(
+      () => useEventsQuery(api, { category: "CONFERENCE" }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual([sampleEvent]);
+  });
+
+  it("gates useEventDetailQuery on valid UUIDs and surfaces 404 EVENT_NOT_FOUND cleanly", async () => {
+    let requestCount = 0;
+    server.use(
+      http.get(apiUrl("/events/:id"), ({ params }) => {
+        requestCount += 1;
+        if (params.id === sampleEvent.id) {
+          return HttpResponse.json(sampleEvent);
+        }
+        return HttpResponse.json(
+          {
+            error: {
+              code: "EVENT_NOT_FOUND",
+              message: "Event was not found.",
+            },
+          },
+          { status: 404 },
+        );
+      }),
+    );
+
+    const api = createEventsApi(createApiClient());
+
+    const invalidHook = renderHook(() => useEventDetailQuery(api, "not-a-id"), {
+      wrapper: createWrapper(),
+    });
+    expect(invalidHook.result.current.fetchStatus).toBe("idle");
+    expect(requestCount).toBe(0);
+
+    const missingHook = renderHook(
+      () => useEventDetailQuery(api, "22222222-2222-4222-8222-222222222222"),
+      { wrapper: createWrapper() },
+    );
+    await waitFor(() => expect(missingHook.result.current.isError).toBe(true));
+    expect(requestCount).toBe(1);
+    expect(isEventNotFoundError(missingHook.result.current.error)).toBe(true);
+
+    const validHook = renderHook(
+      () => useEventDetailQuery(api, sampleEvent.id),
+      { wrapper: createWrapper() },
+    );
+    await waitFor(() => expect(validHook.result.current.isSuccess).toBe(true));
+    expect(validHook.result.current.data).toEqual(sampleEvent);
   });
 });
