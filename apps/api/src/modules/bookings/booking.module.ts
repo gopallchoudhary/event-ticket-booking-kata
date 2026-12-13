@@ -17,3 +17,14 @@ export function createBookingModule(
     : undefined;
   return createBookingRoutes(controller, origin, sessions);
 }
+
+import { createSessionsService } from "../auth/auth.module";
+import { managementRoutes } from "./management.routes";
+export function createManagementModule(
+  db?: DatabaseClient,
+  auth?: { origin: string; secret: string },
+): Router {
+  return managementRoutes(
+    db && auth ? createSessionsService(auth.secret, db) : undefined,
+  );
+}

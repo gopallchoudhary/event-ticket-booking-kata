@@ -14,7 +14,7 @@ Use Vitest in the owning workspace's `tests/unit/` and fake repository ports for
 
 ## 2. Private history endpoint
 
-- [ ] 2.1 MGMT-01 — Drive the dedicated `/api/bookings` mount, exact-origin credentialed CORS, no-store and active-session guards for GET. Check missing, expired, revoked and forged access via Supertest. Verify the existing event creation and ticket booking paths still resolve.
+- [x] 2.1 MGMT-01 — Drive the dedicated `/api/bookings` mount, exact-origin credentialed CORS, no-store and active-session guards for GET. Check missing, expired, revoked and forged access via Supertest. Verify the existing event creation and ticket booking paths still resolve.
 - [ ] 2.2 MGMT-01/02/03 — Wire `GET /api/bookings/me` through the controller, service and repository. Test USER and ADMIN isolation, empty and populated 200 responses, no CSRF requirement on GET and 400 on injected query fields. Compare returned IDs and amounts with persisted rows.
 - [ ] 2.3 MGMT-07 — Drive missing storage, missing authentication configuration and unavailable storage handling on the new prefix. Assert sanitized 503 responses, no data or diagnostic leaks and working health probes. Verify the README and OpenAPI GET examples against the passing responses.
 

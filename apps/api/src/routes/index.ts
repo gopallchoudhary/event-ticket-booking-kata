@@ -1,7 +1,8 @@
+import { createManagementModule } from "../modules/bookings/booking.module";
 import type { DatabaseClient } from "@repo/db";
 import type { Availability } from "@repo/services";
 import express, { Router } from "express";
-import { createAuthCors } from "../config/cors";
+import { createAuthCors, createCors } from "../config/cors";
 import { noStoreAuthHeaders } from "../middlewares/csrf.middleware";
 import { errorMiddleware } from "../middlewares/error.middleware";
 import { notFoundMiddleware } from "../middlewares/not-found.middleware";
@@ -18,7 +19,10 @@ export function createApiRouter(
   router.use("/auth", noStoreAuthHeaders);
   if (auth) router.use("/auth", createAuthCors(auth.origin));
   router.post("/events/:id/book", noStoreAuthHeaders);
+  router.use("/bookings", noStoreAuthHeaders);
+  if (auth) router.use("/bookings", createCors(auth.origin, ["GET", "POST"]));
   router.use(express.json());
+  router.use("/bookings", createManagementModule(db, auth));
   router.use(createOperationsModule(availability));
   router.use("/auth", createAuthModule(auth, db));
   router.use("/events", createEventsModule(auth, db));
