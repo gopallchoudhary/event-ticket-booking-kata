@@ -17,6 +17,8 @@ export type EventRecord = {
 
 export type EventFilter = {
   q?: string;
+  name?: string;
+  venue?: string;
   category?: EventCategory;
   from?: Date;
   to?: Date;

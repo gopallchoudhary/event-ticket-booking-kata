@@ -126,6 +126,38 @@ it("creates events with canonical decimals, seatsAvailable = totalSeats, and rej
   }
 });
 
+async function withSearchEvents(
+  work: (store: PrismaEvents, prefix: string, ids: string[]) => Promise<void>,
+) {
+  const db = createClient(testUrl),
+    prefix = id();
+  const ids = [id(), id(), id(), id()];
+  try {
+    await transaction(async (c) => {
+      await c.query(
+        `INSERT INTO events(id,"eventCode",name,venue,category,"dateTime","ticketPrice","totalSeats","seatsAvailable")
+ VALUES
+ ($1,$5||'-A','100% Live','A_B!','CONCERT',now()+interval '1 day',0,3,3),
+ ($2,$5||'-B','100X Live','A1B!','CONCERT',now()+interval '2 days',9.99,3,3),
+ ($3,$5||'-C','Other','100% Live','THEATRE',now()+interval '3 days',10,3,3),
+ ($4,$5||'-100% Live','Other','A_B!','THEATRE',now()+interval '4 days',10.01,3,3)`,
+        [...ids, prefix],
+      );
+    }, true);
+    await work(makeStore(db), prefix, ids);
+  } finally {
+    await db.$disconnect();
+    await cleanupEvents(ids);
+  }
+}
+
+it("limits literal name searches to the name field", async () => {
+  await withSearchEvents(async (store, q, ids) => {
+    const rows = await store.list({ q, name: "100% lI" });
+    expect(rows.map((row) => row.id)).toEqual([ids[0]]);
+  });
+});
+
 it("lists only active upcoming events unless includePast=true, escapes search wildcards, and sorts deterministically", async () => {
   const db = createClient(testUrl);
   const createdIds: string[] = [];
