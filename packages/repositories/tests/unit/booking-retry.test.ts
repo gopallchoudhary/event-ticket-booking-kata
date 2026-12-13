@@ -33,3 +33,14 @@ it("limits retry to one fresh transaction for confirmed aborts", async () => {
     );
   }
 });
+
+import { PrismaCancellations } from "../../src/cancellation";
+it("retries only confirmed cancellation aborts in fresh transactions", async () => {
+  for (const code of ["P2034", "P2028", "ECONNRESET"]) {
+    const write = vi.fn().mockRejectedValue({ code });
+    await expect(
+      new PrismaCancellations(write).cancelOwned("user", "one"),
+    ).rejects.toMatchObject({ code: "EVENTS_UNAVAILABLE" });
+    expect(write).toHaveBeenCalledTimes(code === "P2034" ? 2 : 1);
+  }
+});
