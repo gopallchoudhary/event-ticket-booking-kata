@@ -1,0 +1,19 @@
+import type { ErrorRequestHandler } from "express";
+export const apiError: ErrorRequestHandler = (
+  error: unknown,
+  _request,
+  response,
+  next,
+) => {
+  if (
+    error instanceof SyntaxError &&
+    "type" in error &&
+    error.type === "entity.parse.failed"
+  ) {
+    response
+      .status(400)
+      .json({ error: { code: "INVALID_JSON", message: "Malformed JSON." } });
+    return;
+  }
+  next(error);
+};
