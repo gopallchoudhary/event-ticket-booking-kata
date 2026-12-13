@@ -31,7 +31,28 @@ Respect the agreed pnpm/Turborepo workspace structure, TypeScript strict mode, E
 - `packages/repositories`: concrete persistence implementations of service-owned ports, database queries and atomic persistence operations.
 - `packages/db`: Prisma schema, migrations, client and seed tooling.
 
-Apply vertical slices within each workspace (auth, events, bookings, etc.). Use explicit constructor-based dependency injection: controllers depend on service interfaces, services depend on repository interfaces, and the API composition root constructs and wires concrete implementations. Avoid circular dependencies and unnecessary dependency injection frameworks. Use framework-independent domain types at service boundaries; do not expose Prisma models or sensitive fields as public DTOs.
+### `apps/api` folder structure
+
+Organize `apps/api` using the modular layout below (do not add placeholder files for unimplemented modules until their OpenSpec task begins):
+
+```text
+apps/api/
+├── src/
+│   ├── modules/
+│   │   ├── auth/                # <feature>.{controller,routes,module}.ts + feature adapters (passwords, tokens)
+│   │   ├── operations/          # health and readiness probes
+│   │   └── <future-feature>/    # e.g., events/, bookings/ when implemented
+│   ├── middlewares/             # auth, authorize, validate, csrf, not-found, error middlewares
+│   ├── config/                  # env.schema.ts, env.factory.ts, env.ts, admin.ts, database-target.ts, cors.ts, cookie.ts
+│   ├── common/                  # errors/, utils/, types/ (shared HTTP error mapping, api-response, express.d.ts)
+│   ├── routes/                  # index.ts mounting /api routes and terminal middlewares
+│   ├── app.ts                   # createApp(...) Express factory
+│   └── server.ts                # HTTP server startup, env loading, graceful shutdown (bundled to dist/index.js)
+├── scripts/                     # CLI operator scripts (migrate.ts, seed-admin.ts)
+└── tests/                       # unit/ and integration/ suites (keep all tests outside src/)
+```
+
+Apply vertical slices within each workspace (auth, events, bookings, etc.). Use explicit constructor-based dependency injection: controllers depend on service interfaces, services depend on repository interfaces, and the API composition root (`modules/<feature>/<feature>.module.ts`) constructs and wires concrete implementations. Avoid circular dependencies and unnecessary dependency injection frameworks. Use framework-independent domain types at service boundaries; do not expose Prisma models or sensitive fields as public DTOs.
 
 Follow SOLID pragmatically: single responsibility, extension through meaningful abstractions, substitutable repository implementations, focused interfaces and dependency inversion. Do not create generic base repositories, speculative abstractions or pass-through layers merely to demonstrate a principle. Keep functions cohesive, names descriptive, errors explicit and comments focused on why, especially concurrency and security decisions. Avoid `any`, unsafe casts, duplicated validation rules and swallowed errors. Use consistent HTTP status codes and error responses; map domain errors at the HTTP boundary.
 
