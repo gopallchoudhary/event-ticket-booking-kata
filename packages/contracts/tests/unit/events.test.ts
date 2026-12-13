@@ -141,6 +141,35 @@ it("validates the venue filter by Unicode code points", () => {
   }
 });
 
+it("normalizes price filters and rejects malformed bounds", () => {
+  for (const key of ["minPrice", "maxPrice"]) {
+    for (const [raw, normalized] of [
+      ["0", "0.00"],
+      [" 10 ", "10.00"],
+      ["9.9", "9.90"],
+      ["1.01", "1.01"],
+    ]) {
+      expect(eventListQuery.parse({ [key]: raw })).toMatchObject({
+        [key]: normalized,
+      });
+    }
+    for (const raw of [
+      "",
+      " ",
+      "-1",
+      "01",
+      "1.",
+      "1.005",
+      "1e2",
+      "NaN",
+      "Infinity",
+      ["1", "2"],
+    ]) {
+      expect(eventListQuery.safeParse({ [key]: raw }).success).toBe(false);
+    }
+  }
+});
+
 it("validates event list query filters and public event DTO envelopes", () => {
   expect(eventListQuery.parse({})).toEqual({ includePast: false });
   expect(
