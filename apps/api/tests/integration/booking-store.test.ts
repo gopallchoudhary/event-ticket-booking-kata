@@ -189,3 +189,36 @@ it("configures the booking writer with a transaction-local lock budget", () =>
     );
     expect(settings).toEqual({ budget: "1s", isolation: "read committed" });
   }));
+
+async function capacity(quantity: number, demand: number, expected: number) {
+  await trial(async ({ input, db, book, events }) => {
+    if (demand === 20) await events.addSeats(input.eventId, 6);
+    let results: Promise<PromiseSettledResult<unknown>[]> | undefined;
+    await transaction(async (c) => {
+      await c.query("SELECT id FROM events WHERE id=$1 FOR UPDATE", [
+        input.eventId,
+      ]);
+      results = Promise.allSettled(
+        Array.from({ length: demand }, () =>
+          book({ tickets: quantity, key: id() }),
+        ),
+      );
+      await waitForBlocked(c, 2);
+    });
+    const outcomes = await results;
+    expect(outcomes?.filter((x) => x.status === "fulfilled")).toHaveLength(
+      expected,
+    );
+    for (const outcome of outcomes ?? [])
+      if (outcome.status === "rejected")
+        expect(outcome.reason).toMatchObject({ code: "INSUFFICIENT_SEATS" });
+    await inventory(
+      db,
+      input.eventId,
+      (demand === 20 ? 10 : 4) - expected * quantity,
+      expected,
+    );
+  });
+}
+it("serializes competing groups of three", () => capacity(3, 2, 1));
+it("fills capacity with groups of two", () => capacity(2, 2, 2));
