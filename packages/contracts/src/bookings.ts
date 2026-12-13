@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { eventIdParam } from "./events";
+import { eventIdParam, eventDto } from "./events";
 export const bookingParams = eventIdParam.transform(({ id }) => ({
   id: id.toLowerCase(),
 }));
@@ -24,4 +24,19 @@ export const bookingDto = bookingBody
   .refine((row) => (row.status === "CONFIRMED") === (row.cancelledAt === null));
 export type BookingDto = z.infer<typeof bookingDto>;
 
-export const bookingHistory = z.unknown();
+const summary = eventDto.pick({
+  id: true,
+  eventCode: true,
+  name: true,
+  venue: true,
+  category: true,
+  dateTime: true,
+});
+export const bookingHistory = z.strictObject({
+  bookings: z.array(
+    bookingDto
+      .safeExtend({ event: summary, canCancel: z.boolean() })
+      .refine((row) => row.eventId === row.event.id),
+  ),
+});
+export type BookingHistory = z.infer<typeof bookingHistory>;

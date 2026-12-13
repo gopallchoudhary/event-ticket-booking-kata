@@ -6,7 +6,7 @@ Use Vitest in the owning workspace's `tests/unit/` and fake repository ports for
 
 ## 1. Owner history and current eligibility
 
-- [ ] 1.1 MGMT-02 — Drive the strict history envelope and event summary in `packages/contracts/tests/unit/`. Verify an empty array, both statuses, UTC times, exact price strings and matching event IDs. Reject leaked keys, private fields, invalid cancellation timestamps and absent eligibility. Keep the existing creation DTO tests green.
+- [x] 1.1 MGMT-02 — Drive the strict history envelope and event summary in `packages/contracts/tests/unit/`. Verify an empty array, both statuses, UTC times, exact price strings and matching event IDs. Reject leaked keys, private fields, invalid cancellation timestamps and absent eligibility. Keep the existing creation DTO tests green.
 - [ ] 1.2 MGMT-03 — Drive the pure eligibility rule in `packages/services/tests/unit/` at one millisecond before start, equality and after. Verify cancelled and deleted cases are false, a sold-out future booking is eligible and a revised start replaces the previous cutoff.
 - [ ] 1.3 MGMT-01/02/03 — Define the focused history port and service interface. Test the service class with a fake. Verify only the authenticated owner is requested, all rows share one decision time, public fields preserve history and a storage failure cannot become an empty list.
 - [ ] 1.4 MGMT-02 — Drive the concrete owner-filtered history query against PostgreSQL. Verify empty results, interleaved owners, both statuses, past events and tied bookedAt values ordered by descending UUID. Check no writes and no wait on a competing inventory row lock.
