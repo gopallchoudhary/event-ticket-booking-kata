@@ -170,6 +170,18 @@ it("normalizes price filters and rejects malformed bounds", () => {
   }
 });
 
+it("orders price bounds without losing cents", () => {
+  const low = "9007199254740992.01";
+  const high = "9007199254740992.02";
+  const valid = (minPrice: string, maxPrice: string) =>
+    eventListQuery.safeParse({ minPrice, maxPrice }).success;
+  expect(valid("10", "9.99")).toBe(false);
+  expect(valid("9.99", "10")).toBe(true);
+  expect(valid("10.0", "10.00")).toBe(true);
+  expect(valid(low, high)).toBe(true);
+  expect(valid(high, low)).toBe(false);
+});
+
 it("validates event list query filters and public event DTO envelopes", () => {
   expect(eventListQuery.parse({})).toEqual({ includePast: false });
   expect(
