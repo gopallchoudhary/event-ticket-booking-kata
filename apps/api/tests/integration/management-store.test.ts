@@ -197,3 +197,59 @@ it(
     }),
   10000,
 );
+
+it.each(["event", "booking"])(
+  "rejects cancellation crossing start during %s lock wait",
+  (kind) =>
+    trial(async ({ db, input, book, events }) => {
+      const { booking } = await book();
+      const service = new BookingManagement(new PrismaManagement(db));
+      const hint = async () =>
+        (await service.history(input.userId))[0]?.canCancel;
+      expect(await hint()).toBe(true);
+      const cancel = () =>
+        cancellations(db).cancelOwned(input.userId, booking.id);
+      if (kind === "booking")
+        await transaction(async (c) => {
+          await c.query(
+            `UPDATE events SET "dateTime"=clock_timestamp()+interval '550 milliseconds' WHERE id=$1`,
+            [input.eventId],
+          );
+        }, true);
+      let result: Promise<unknown> | undefined;
+      await transaction(async (c) => {
+        if (kind === "booking")
+          await c.query("SELECT id FROM bookings WHERE id=$1 FOR UPDATE", [
+            booking.id,
+          ]);
+        else
+          await c.query(
+            `UPDATE events SET "dateTime"=clock_timestamp()+interval '550 milliseconds' WHERE id=$1`,
+            [input.eventId],
+          );
+        result = cancel().catch((e) => e);
+        await waitForBlocked(c, 1);
+        const started = async () =>
+          (
+            await c.query(
+              'SELECT clock_timestamp()>="dateTime" AS started FROM events WHERE id=$1',
+              [input.eventId],
+            )
+          ).rows[0].started;
+        expect(await started()).toBe(false);
+        const deadline = Date.now() + 900;
+        while (!(await started()))
+          if (Date.now() > deadline) throw Error("Cutoff wait exceeded");
+      }, true);
+      expect(await result).toMatchObject({ code: "EVENT_ALREADY_STARTED" });
+      expect(await hint()).toBe(false);
+      await inventory(db, input.eventId, 2, 1);
+      await events.update(input.eventId, {
+        dateTime: new Date(Date.now() + 3600000),
+      });
+      expect(await hint()).toBe(true);
+      await cancel();
+      await inventory(db, input.eventId, 4, 0);
+    }),
+  10000,
+);
