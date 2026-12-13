@@ -178,3 +178,42 @@ it.each([false, true])(
     }
   },
 );
+const credentials = (data: ReturnType<typeof account>) => ({
+  email: data.email,
+  password: data.password,
+});
+const post = (api: ReturnType<typeof appFor>, path: string) =>
+  request(api)
+    .post("/api/auth/" + path)
+    .set(headers);
+function jar(r: request.Response) {
+  return (
+    r
+      .get("Set-Cookie")
+      ?.map((value) => value.split(";")[0])
+      .join("; ") ?? ""
+  );
+}
+it("starts separate sessions only after valid login", async () => {
+  const data = account();
+  await withAccount(data, async (db) => {
+    const api = appFor(db);
+    const user = await post(api, "register").send(data);
+    for (const input of [
+      { ...credentials(data), password: "wrong" },
+      { ...credentials(data), email: account().email },
+    ]) {
+      const r = await post(api, "login").send(input);
+      expect(r.status).toBe(401);
+      expect(r.body.error.code).toBe("INVALID_CREDENTIALS");
+      expect(jar(r)).toBe("");
+    }
+    const a = await post(api, "login").send(credentials(data));
+    const b = await post(api, "login").send(credentials(data));
+    expect(a.status).toBe(200);
+    expect(a.body).toEqual(user.body);
+    expect(jar(a)).toContain("refresh_token=");
+    expect(jar(b)).not.toBe(jar(a));
+    expect(await db.session.count({ where: { userId: user.body.id } })).toBe(2);
+  });
+}, 12000);
