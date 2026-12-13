@@ -24,7 +24,7 @@ The database SHALL persist users, sessions, events and bookings with UUID primar
 
 ### Requirement: DATA-02 User and session integrity
 
-User roles MUST be limited to `USER` and `ADMIN` with a default of `USER`. The database SHALL enforce unique emails ignoring case and surrounding spaces, and globally unique refresh token hashes. Only password and refresh token hashes have credential storage fields.
+User roles MUST be limited to `USER` and `ADMIN` with a default of `USER`. The database SHALL enforce unique emails ignoring case and surrounding spaces, and globally unique active refresh token hashes. Only password, active refresh token hash and retired refresh token hashes within the session record may hold credential digests, and an active refresh token hash MUST NOT simultaneously appear in that session's retired digest list.
 
 #### Scenario: Default role and email uniqueness
 
@@ -34,8 +34,8 @@ User roles MUST be limited to `USER` and `ADMIN` with a default of `USER`. The d
 
 #### Scenario: Restrict credentials and roles
 
-- **GIVEN** two sessions with distinct refresh token hashes
-- **WHEN** a write duplicates either hash or assigns an unsupported user role
+- **GIVEN** two sessions with distinct active refresh token hashes
+- **WHEN** a write duplicates an active hash, places an active hash into the same row's retired digest array or assigns an unsupported user role
 - **THEN** that write fails and the existing users and sessions remain unchanged
 
 ### Requirement: DATA-03 Event identity and inventory
