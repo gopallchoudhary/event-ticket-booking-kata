@@ -183,6 +183,15 @@ it("includes the exact minimum ticket price", async () => {
   });
 });
 
+it("includes the maximum ticket price and supports exact ranges", async () => {
+  await withSearchEvents(async (store, q, ids) => {
+    const free = await store.list({ q, maxPrice: "0.00" });
+    expect(free.map((row) => row.id)).toEqual([ids[0]]);
+    const rows = await store.list({ q, minPrice: "10.00", maxPrice: "10.00" });
+    expect(rows.map((row) => row.id)).toEqual([ids[2]]);
+  });
+});
+
 it("lists only active upcoming events unless includePast=true, escapes search wildcards, and sorts deterministically", async () => {
   const db = createClient(testUrl);
   const createdIds: string[] = [];
