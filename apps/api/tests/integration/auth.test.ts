@@ -20,13 +20,11 @@ const headers = { Origin: origin, "X-CSRF-Protection": "1" };
 it("allows credentialed preflight only from the exact origin", async () => {
   const api = request(createApp(undefined, settings));
   for (const source of [origin, origin + ".other"]) {
-    const r = await api
-      .options("/api/auth/login")
-      .set({
-        Origin: source,
-        "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "Content-Type,X-CSRF-Protection",
-      });
+    const r = await api.options("/api/auth/login").set({
+      Origin: source,
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "Content-Type,X-CSRF-Protection",
+    });
     if (source === origin) {
       expect(r.status).toBe(204);
       expect(r.headers["access-control-allow-origin"]).toBe(origin);
@@ -39,4 +37,28 @@ it("allows credentialed preflight only from the exact origin", async () => {
     } else
       expect(r.headers["access-control-allow-credentials"]).toBeUndefined();
   }
+});
+it("rejects missing or incorrect browser proof before dispatch", async () => {
+  const api = request(createApp(undefined, settings));
+  for (const path of ["register", "login", "refresh", "logout"])
+    for (const proof of [
+      { Origin: origin },
+      { "X-CSRF-Protection": "1" },
+      { ...headers, Origin: "null" },
+      { ...headers, Origin: "https://other.test" },
+      { ...headers, "X-CSRF-Protection": "0" },
+    ]) {
+      const r = await api
+        .post("/api/auth/" + path)
+        .set(proof)
+        .send({});
+      expect(r.status).toBe(403);
+      expect(r.body).toEqual({
+        error: { code: "CSRF_REJECTED", message: expect.stringMatching(/\S/) },
+      });
+      expect(r.headers["cache-control"]).toBe("no-store");
+      expect(r.headers["set-cookie"]).toBeUndefined();
+      if (proof.Origin !== origin)
+        expect(r.headers["access-control-allow-origin"]).toBeUndefined();
+    }
 });
