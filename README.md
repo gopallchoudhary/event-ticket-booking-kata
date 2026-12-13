@@ -2,6 +2,8 @@
 
 This Incubyte kata starts with a strict TypeScript workspace for an Express API and a React SPA. The API supports authentication, event management and search, ticket booking, booking history and cancellation, while the SPA provides authentication flows, public hero event discovery, URL-synced catalog filtering, event detail views, idempotent ticket checkout, booking history and whole-booking cancellation, and `ADMIN` event management.
 
+See the [production API deployment guide](docs/deployment.md) for GitHub Actions, Docker Hub, EC2, Traefik, Neon and the manually managed server environment.
+
 ## Local setup
 
 Use Node.js 24, pnpm 11.25.0, Git and Docker with Compose. From the repository root run
@@ -102,6 +104,8 @@ PostgreSQL uses the supplied password during first initialization. Editing an en
 Before database setup, the required `pnpm test:coverage` and `pnpm test:component` steps run the backend unit suite with V8 and the frontend React Testing Library component suite. A failed assertion or empty suite fails that revision. Guarded test migration and uncached integration tests follow database setup. Playwright browser E2E journeys are verified locally via `pnpm test:e2e` and remain pending in the hosted workflow.
 
 ## My AI Usage
+
+OpenAI Codex CLI helped design and implement the API release workflow, Docker image, Neon target checks, Traefik routing, rollback tests and deployment guide. Verification used disposable local containers. Live production rollout remains separate.
 
 I used OpenAI Codex CLI to compare the assessment with the starter workspace, explore booking races and token rotation, and write the first OpenSpec proposal and its acceptance scenarios. During foundation setup Codex also configured file protection and checked sample exports through Git. The four original scaffold commits were manual.
 

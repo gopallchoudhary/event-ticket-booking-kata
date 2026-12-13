@@ -8,4 +8,4 @@
 - [x] 2.2 DEPLOY-01/03 verify rollout failure handling with RED and GREEN, then wire verified publication and SSH delivery.
 
 ## 3. Handoff
-- [ ] 3.1 Document operator setup and recovery, check workflow syntax, formatting, relevant types, lint and OpenSpec, and record verification limits.
+- [x] 3.1 Document operator setup and recovery, check workflow syntax, formatting, relevant types, lint and OpenSpec, and record verification limits.
