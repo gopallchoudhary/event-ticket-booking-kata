@@ -424,6 +424,44 @@ components:
     Access: { type: apiKey, in: cookie, name: access_token }
     Refresh: { type: apiKey, in: cookie, name: refresh_token }
   schemas:
+    BookingInput:
+      type: object
+      additionalProperties: false
+      required: [tickets]
+      properties:
+        tickets: &ticketCount { type: integer, minimum: 1, maximum: 2147483647 }
+    Booking:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          userId,
+          eventId,
+          tickets,
+          ticketUnitPrice,
+          totalPrice,
+          bookedAt,
+          status,
+          cancelledAt,
+        ]
+      properties:
+        id: &bookingUuid { type: string, format: uuid }
+        userId: *bookingUuid
+        eventId: *bookingUuid
+        tickets: *ticketCount
+        ticketUnitPrice:
+          &bookingAmount { type: string, pattern: '^(0|[1-9]\d*)\.\d{2}$' }
+        totalPrice: *bookingAmount
+        bookedAt: { type: string, format: date-time }
+        status: { type: string, enum: [CONFIRMED, CANCELLED] }
+        cancelledAt:
+          {
+            type: string,
+            format: date-time,
+            nullable: true,
+            description: Null exactly when confirmed.,
+          }
     EventCategory:
       type: string
       enum: [CONCERT, CONFERENCE, SPORTS, THEATRE, OTHER]
