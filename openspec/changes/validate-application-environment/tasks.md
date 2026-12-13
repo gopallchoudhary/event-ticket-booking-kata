@@ -32,7 +32,7 @@ Inspect status, staged and unstaged diffs before every commit. Use scoped Conven
 ## 5. Start only after validation (ENV-04 through ENV-06)
 
 - [x] 5.1 Observe app construction and HTTP startup with boundary spies. Drive the failure case before replacing eager Express construction with a factory. Verify invalid settings and file read failures produce a nonzero status, a safe diagnostic and zero construction, listen or readiness calls.
-- [ ] 5.2 Verify valid startup resolves settings before constructing the app once, listens once on the validated numeric port and reports readiness only when listening. Remove redundant port handling and rerun the startup and factory tests. Document how to diagnose invalid launch settings.
+- [x] 5.2 Verify valid startup resolves settings before constructing the app once, listens once on the validated numeric port and reports readiness only when listening. Remove redundant port handling and rerun the startup and factory tests. Document how to diagnose invalid launch settings.
 - [ ] 5.3 In a disposable checkout, exercise `pnpm dev`, `pnpm --filter api dev` and the built `pnpm --filter api start` with conflicting process and file ports. Verify actual port selection, clean startup on 8000 and a direct invalid launch with nonzero exit and no leaked markers or stack. Stop temporary process trees and verify they exited.
 
 ## 6. Verify the complete change

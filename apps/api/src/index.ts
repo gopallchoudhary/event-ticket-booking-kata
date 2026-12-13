@@ -15,9 +15,8 @@ function init() {
   }
 
   const server = http.createServer(createApp());
-  const PORT = env.PORT ? +env.PORT : 8000;
-  server.listen(PORT, () => {
-    console.log(`http server is running on port ${PORT}`);
+  server.listen(env.PORT, () => {
+    console.log(`http server is running on port ${env.PORT}`);
   });
 }
 
