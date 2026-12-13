@@ -97,3 +97,7 @@ export type AddSeatsInput = z.infer<typeof addSeats>;
 export const eventIdParam = z.strictObject({
   id: z.uuid(),
 });
+
+export const eventListQuery = z.never();
+export const eventDto = z.never();
+export const eventListResponse = z.never();

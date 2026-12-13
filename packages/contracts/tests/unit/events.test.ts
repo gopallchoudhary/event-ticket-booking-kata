@@ -3,7 +3,10 @@ import {
   addSeats,
   createEvent,
   eventCategory,
+  eventDto,
   eventIdParam,
+  eventListQuery,
+  eventListResponse,
   updateEvent,
 } from "../../src";
 
@@ -96,4 +99,50 @@ it("validates add-seats quantities and UUID route parameters", () => {
   const validId = crypto.randomUUID();
   expect(eventIdParam.parse({ id: validId })).toEqual({ id: validId });
   expect(eventIdParam.safeParse({ id: "not-a-uuid" }).success).toBe(false);
+});
+
+it("validates event list query filters and public event DTO envelopes", () => {
+  expect(eventListQuery.parse({})).toEqual({ includePast: false });
+  expect(
+    eventListQuery.parse({
+      q: "  summit ",
+      category: "CONFERENCE",
+      from: "2027-06-01T00:00:00.000Z",
+      to: "2027-06-30T23:59:59.000Z",
+      includePast: "true",
+    }),
+  ).toEqual({
+    q: "summit",
+    category: "CONFERENCE",
+    from: new Date("2027-06-01T00:00:00.000Z"),
+    to: new Date("2027-06-30T23:59:59.000Z"),
+    includePast: true,
+  });
+
+  for (const invalid of [
+    { category: "BOGUS" },
+    { includePast: "yes" },
+    { from: "not-a-date" },
+    { from: "2027-07-02T00:00:00.000Z", to: "2027-07-01T00:00:00.000Z" },
+    { unknown: "1" },
+  ]) {
+    expect(eventListQuery.safeParse(invalid).success).toBe(false);
+  }
+
+  const dto = {
+    id: crypto.randomUUID(),
+    eventCode: "CONF-2026",
+    name: "Engineering Summit",
+    venue: "Main Hall",
+    category: "CONFERENCE",
+    dateTime: "2027-06-15T18:30:00.000Z",
+    ticketPrice: "24.50",
+    totalSeats: 50,
+    seatsAvailable: 42,
+    createdAt: "2026-12-13T00:00:00.000Z",
+    updatedAt: "2026-12-13T00:00:00.000Z",
+  };
+  expect(eventDto.parse(dto)).toEqual(dto);
+  expect(eventListResponse.parse({ events: [dto] })).toEqual({ events: [dto] });
+  expect(eventDto.safeParse({ ...dto, ticketPrice: "24.5" }).success).toBe(false);
 });
