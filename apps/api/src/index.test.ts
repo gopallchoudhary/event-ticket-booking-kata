@@ -51,3 +51,20 @@ it.each(["PORT", "NODE_ENV", "file"])(
     );
   },
 );
+
+it("listens once on the selected numeric port and announces readiness after binding", async () => {
+  let onListening: (() => void) | undefined;
+  listen.mockImplementationOnce((_port: number, ready: () => void) => {
+    onListening = ready;
+  });
+  await import("./index");
+  expect(readFileSync).toHaveBeenCalledBefore(vi.mocked(express));
+  expect(express).toHaveBeenCalledTimes(1);
+  expect(http.createServer).toHaveBeenCalledTimes(1);
+  expect(listen).toHaveBeenCalledExactlyOnceWith(8123, expect.any(Function));
+  expect(console.log).not.toHaveBeenCalled();
+  onListening?.();
+  expect(console.log).toHaveBeenCalledExactlyOnceWith(
+    "http server is running on port 8123",
+  );
+});
