@@ -118,7 +118,9 @@ it("enforces update date boundaries and delegates addSeats and softDelete failur
   const service = new EventsManagement(repo, () => now);
 
   await expect(
-    service.update(sampleEvent.id, { dateTime: new Date("2027-06-15T12:00:00.000Z") }),
+    service.update(sampleEvent.id, {
+      dateTime: new Date("2027-06-15T12:00:00.000Z"),
+    }),
   ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   expect(repo.update).not.toHaveBeenCalled();
 

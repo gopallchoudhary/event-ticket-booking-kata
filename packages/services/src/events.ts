@@ -47,7 +47,7 @@ export type EventFailureCode =
 export class EventFailure extends Error {
   constructor(
     readonly code: EventFailureCode,
-    message = code,
+    message: string = code,
   ) {
     super(message);
   }
@@ -103,15 +103,24 @@ export class EventsManagement implements EventService {
     return this.repo.create(data);
   }
 
-  async update(_id: string, _data: UpdateEventData): Promise<EventRecord> {
-    throw new Error("Not implemented");
+  async update(id: string, data: UpdateEventData): Promise<EventRecord> {
+    if (data.dateTime !== undefined) {
+      this.assertFutureDate(data.dateTime);
+    }
+    return this.repo.update(id, data);
   }
 
-  async addSeats(_id: string, _quantity: number): Promise<EventRecord> {
-    throw new Error("Not implemented");
+  async addSeats(id: string, quantity: number): Promise<EventRecord> {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      throw new EventFailure(
+        "VALIDATION_ERROR",
+        "Seat quantity must be a positive integer.",
+      );
+    }
+    return this.repo.addSeats(id, quantity);
   }
 
-  async remove(_id: string): Promise<void> {
-    throw new Error("Not implemented");
+  async remove(id: string): Promise<void> {
+    return this.repo.softDelete(id);
   }
 }
