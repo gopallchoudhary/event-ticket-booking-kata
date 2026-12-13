@@ -1,10 +1,13 @@
 import {
+  addSeats,
+  createEvent,
   eventDto,
   eventIdParam,
   eventListQuery,
   eventListResponse,
   type EventCategory,
   type EventDto,
+  updateEvent,
 } from "@repo/contracts";
 import type { AxiosInstance } from "axios";
 import {
@@ -129,17 +132,58 @@ export function createEventsApi(client: AxiosInstance): EventsApi {
       const res = await client.get(`/events/${parsed.data.id}`);
       return eventDto.parse(res.data);
     },
-    create: async () => {
-      throw new Error("EventsApi.create not implemented");
+    create: async (input) => {
+      const parsed = createEvent.parse(input);
+      const res = await client.post("/events", {
+        eventCode: parsed.eventCode,
+        name: parsed.name,
+        venue: parsed.venue,
+        category: parsed.category,
+        dateTime: parsed.dateTime.toISOString(),
+        ticketPrice: parsed.ticketPrice,
+        totalSeats: parsed.totalSeats,
+      });
+      return eventDto.parse(res.data);
     },
-    update: async () => {
-      throw new Error("EventsApi.update not implemented");
+    update: async (id, input) => {
+      const parsedId = eventIdParam.safeParse({ id });
+      if (!parsedId.success) {
+        throw new Error("Invalid event identifier.");
+      }
+      const parsed = updateEvent.parse(input);
+      const payload: Record<string, unknown> = {};
+      if (parsed.eventCode !== undefined) payload.eventCode = parsed.eventCode;
+      if (parsed.name !== undefined) payload.name = parsed.name;
+      if (parsed.venue !== undefined) payload.venue = parsed.venue;
+      if (parsed.category !== undefined) payload.category = parsed.category;
+      if (parsed.dateTime !== undefined) {
+        payload.dateTime = parsed.dateTime.toISOString();
+      }
+      if (parsed.ticketPrice !== undefined) {
+        payload.ticketPrice = parsed.ticketPrice;
+      }
+
+      const res = await client.patch(`/events/${parsedId.data.id}`, payload);
+      return eventDto.parse(res.data);
     },
-    addSeats: async () => {
-      throw new Error("EventsApi.addSeats not implemented");
+    addSeats: async (id, quantity) => {
+      const parsedId = eventIdParam.safeParse({ id });
+      if (!parsedId.success) {
+        throw new Error("Invalid event identifier.");
+      }
+      const parsedBody = addSeats.parse({ quantity });
+      const res = await client.post(
+        `/events/${parsedId.data.id}/seats`,
+        parsedBody,
+      );
+      return eventDto.parse(res.data);
     },
-    softDelete: async () => {
-      throw new Error("EventsApi.softDelete not implemented");
+    softDelete: async (id) => {
+      const parsedId = eventIdParam.safeParse({ id });
+      if (!parsedId.success) {
+        throw new Error("Invalid event identifier.");
+      }
+      await client.delete(`/events/${parsedId.data.id}`);
     },
   };
 }

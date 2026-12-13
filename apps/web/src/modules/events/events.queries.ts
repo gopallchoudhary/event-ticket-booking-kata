@@ -1,6 +1,9 @@
 import type { EventDto } from "@repo/contracts";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { eventKeys as sharedEventKeys } from "../../lib/query-keys";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  bookingKeys,
+  eventKeys as sharedEventKeys,
+} from "../../lib/query-keys";
 import {
   type CreateEventPayload,
   type EventFilterInput,
@@ -40,38 +43,61 @@ export function useEventDetailQuery(api: EventsApi, id: string | undefined) {
   });
 }
 
-export function useCreateEventMutation(_api: EventsApi) {
+/** Creates an event and invalidates catalog and roster queries. */
+export function useCreateEventMutation(api: EventsApi) {
+  const queryClient = useQueryClient();
   return useMutation<EventDto, unknown, CreateEventPayload>({
-    mutationFn: async () => {
-      throw new Error("useCreateEventMutation not implemented");
+    mutationFn: (input) => api.create(input),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: sharedEventKeys.all });
     },
   });
 }
 
-export function useUpdateEventMutation(_api: EventsApi) {
+/** Updates non-inventory event metadata and invalidates event and booking history caches. */
+export function useUpdateEventMutation(api: EventsApi) {
+  const queryClient = useQueryClient();
   return useMutation<
     EventDto,
     unknown,
     { id: string; input: UpdateEventPayload }
   >({
-    mutationFn: async () => {
-      throw new Error("useUpdateEventMutation not implemented");
+    mutationFn: ({ id, input }) => api.update(id, input),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: sharedEventKeys.all });
+      void queryClient.invalidateQueries({
+        queryKey: sharedEventKeys.detail(variables.id),
+      });
+      void queryClient.invalidateQueries({ queryKey: bookingKeys.me });
     },
   });
 }
 
-export function useAddSeatsMutation(_api: EventsApi) {
+/** Atomically adds seat capacity to an active upcoming event. */
+export function useAddSeatsMutation(api: EventsApi) {
+  const queryClient = useQueryClient();
   return useMutation<EventDto, unknown, { id: string; quantity: number }>({
-    mutationFn: async () => {
-      throw new Error("useAddSeatsMutation not implemented");
+    mutationFn: ({ id, quantity }) => api.addSeats(id, quantity),
+    onSuccess: (_data, variables) => {
+      void queryClient.invalidateQueries({ queryKey: sharedEventKeys.all });
+      void queryClient.invalidateQueries({
+        queryKey: sharedEventKeys.detail(variables.id),
+      });
     },
   });
 }
 
-export function useDeleteEventMutation(_api: EventsApi) {
+/** Soft-deletes an unbooked event and invalidates event and booking caches. */
+export function useDeleteEventMutation(api: EventsApi) {
+  const queryClient = useQueryClient();
   return useMutation<void, unknown, string>({
-    mutationFn: async () => {
-      throw new Error("useDeleteEventMutation not implemented");
+    mutationFn: (id) => api.softDelete(id),
+    onSuccess: (_data, id) => {
+      void queryClient.invalidateQueries({ queryKey: sharedEventKeys.all });
+      void queryClient.invalidateQueries({
+        queryKey: sharedEventKeys.detail(id),
+      });
+      void queryClient.invalidateQueries({ queryKey: bookingKeys.me });
     },
   });
 }
