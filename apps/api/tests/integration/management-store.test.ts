@@ -306,3 +306,41 @@ it.each([true, false])(
       await inventory(db, input.eventId, same ? 2 : 4, same ? 1 : 0);
     }),
 );
+
+it.each([true, false])(
+  "races a sellout purchase with cancellation first %s",
+  (first) =>
+    trial(async ({ db, input, book }) => {
+      const a = await book();
+      await book({ key: id() });
+      const cancel = () =>
+        cancellations(db).cancelOwned(input.userId, a.booking.id);
+      if (first) {
+        const result = await overlap(
+          db,
+          (w) =>
+            new PrismaCancellations(w).cancelOwned(input.userId, a.booking.id),
+          () => book({ key: id() }),
+        );
+        expect(result).toMatchObject({ kind: "created" });
+      } else {
+        let pending: Promise<unknown> | undefined;
+        await transaction(async (c) => {
+          await c.query("SELECT id FROM events WHERE id=$1 FOR UPDATE", [
+            input.eventId,
+          ]);
+          pending = book({ key: id() }).catch((e) => e);
+          await waitForBlocked(c, 1);
+          const attempt = cancel();
+          await waitForBlocked(c, 2);
+          attempt.catch(() => {});
+          pending = Promise.all([pending, attempt]);
+        });
+        expect(await pending).toMatchObject([
+          { code: "INSUFFICIENT_SEATS" },
+          { status: "CANCELLED" },
+        ]);
+      }
+      await inventory(db, input.eventId, first ? 0 : 2, first ? 2 : 1);
+    }),
+);
