@@ -7,6 +7,7 @@ import { Card } from "../../../components/ui/Card";
 import { buttonVariants } from "../../../components/ui/styles";
 import type { AuthApi } from "../../auth/auth.api";
 import { useSessionQuery } from "../../auth/auth.queries";
+import type { BookingsApi } from "../../bookings/bookings.api";
 import { CategoryBadge } from "../category-meta";
 import {
   EVENT_CATEGORY_META,
@@ -23,6 +24,7 @@ import { useEventDetailQuery } from "../events.queries";
 export type EventDetailPageProps = {
   api: EventsApi;
   authApi?: AuthApi;
+  bookingsApi?: BookingsApi;
 };
 
 function SignedInAwareBookingPanel({
