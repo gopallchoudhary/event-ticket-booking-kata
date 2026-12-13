@@ -15,6 +15,20 @@ export const requireJsonContentType: RequestHandler = (req, res, next) => {
   next();
 };
 
+export function validateParams<T>(
+  _schema: z.ZodType<T>,
+  _message = "Invalid route parameter.",
+): RequestHandler {
+  return (_req, _res, next) => next();
+}
+
+export function validateQuery<T>(
+  _schema: z.ZodType<T>,
+  _message = "Invalid query parameter.",
+): RequestHandler {
+  return (_req, _res, next) => next();
+}
+
 export function validateBody<T>(
   schema: z.ZodType<T>,
   message = "Invalid account data.",

@@ -35,6 +35,10 @@ export function mapAuthFailure(error: unknown) {
   return mapped ? { code: error.code, ...mapped } : null;
 }
 
+export function mapEventFailure(_error: unknown) {
+  return null;
+}
+
 export function isStorageUnavailable(error: unknown): boolean {
   const failure = storageFailureSchema.safeParse(error);
   if (!failure.success) return false;
