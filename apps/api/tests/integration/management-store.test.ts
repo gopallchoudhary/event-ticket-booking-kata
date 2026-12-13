@@ -95,3 +95,27 @@ it("conceals foreign and missing bookings without writes", () =>
     }
     await inventory(db, input.eventId, 2, 1);
   }));
+
+it("releases the exact quantity once and preserves history", () =>
+  trial(async ({ db, book, input, second, events }) => {
+    await events.addSeats(input.eventId, 2);
+    const { booking } = await book({ tickets: 3 });
+    const other = await book({ userId: second });
+    await inventory(db, input.eventId, 1, 2);
+    const result = await cancellations(db).cancelOwned(
+      input.userId,
+      booking.id,
+    );
+    expect(result).toEqual({
+      ...booking,
+      status: "CANCELLED",
+      cancelledAt: expect.any(String),
+    });
+    const row = await db.booking.findUniqueOrThrow({
+      where: { id: booking.id },
+    });
+    expect(row.cancelledAt?.toISOString()).toBe(result.cancelledAt);
+    expect(row.idempotencyKey).toBe(input.key);
+    expect((await book({ userId: second })).booking).toEqual(other.booking);
+    await inventory(db, input.eventId, 4, 1);
+  }));
