@@ -257,3 +257,59 @@ it("samples the revised cutoff after waiting for a locked event", () =>
     expect(await result).toMatchObject({ code: "EVENT_ALREADY_STARTED" });
     await inventory(db, input.eventId, 4, 0);
   }));
+
+import { PrismaBookings, PrismaEvents, type Write } from "@repo/repositories";
+import { Bookings } from "@repo/services";
+type AdminAction = (events: PrismaEvents, eventId: string) => Promise<unknown>;
+async function raceAdmin(
+  firstBooking: boolean,
+  action: AdminAction,
+  verify: (
+    result: unknown,
+    data: Parameters<Parameters<typeof trial>[0]>[0],
+  ) => Promise<void>,
+) {
+  await trial(async (data) => {
+    const { db, input, book, events } = data;
+    let second: Promise<unknown> | undefined;
+    const hold: Write = (work) =>
+      createDbWrite(
+        db,
+        firstBooking ? "booking" : undefined,
+      )(async (tx) => {
+        const value = await work(tx);
+        second = (firstBooking ? action(events, input.eventId) : book()).catch(
+          (error) => error,
+        );
+        const deadline = Date.now() + 900;
+        while (Date.now() < deadline) {
+          const [row] = await tx.$queryRaw<
+            { waiting: boolean }[]
+          >`SELECT EXISTS (SELECT FROM pg_locks WHERE NOT granted AND pg_backend_pid()=ANY(pg_blocking_pids(pid))) AS waiting`;
+          if (row?.waiting) return value;
+        }
+        throw Error("Concurrent operation did not block");
+      });
+    if (firstBooking) await new Bookings(new PrismaBookings(hold)).book(input);
+    else await action(new PrismaEvents(db, hold), input.eventId);
+    await verify(await second, data);
+  });
+}
+it.each([true, false])("captures one price with booking first %s", (first) =>
+  raceAdmin(
+    first,
+    (events, id) => events.update(id, { ticketPrice: "25.00" }),
+    async (result, { db, input, events }) => {
+      expect(result).not.toBeInstanceOf(Error);
+      await events.update(input.eventId, { ticketPrice: "30.00" });
+      const row = await db.booking.findFirstOrThrow({
+        where: { eventId: input.eventId },
+      });
+      expect([
+        row.ticketUnitPrice.toFixed(2),
+        row.totalPrice.toFixed(2),
+      ]).toEqual(first ? ["19.99", "39.98"] : ["25.00", "50.00"]);
+      await inventory(db, input.eventId, 2, 1);
+    },
+  ),
+);
