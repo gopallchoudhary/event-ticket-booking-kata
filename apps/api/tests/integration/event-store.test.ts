@@ -8,7 +8,9 @@ async function cleanupEvents(ids: string[]) {
   if (ids.length === 0) return;
   await transaction(async (c) => {
     await verify(c);
-    await c.query("DELETE FROM bookings WHERE \"eventId\" = ANY($1::uuid[])", [ids]);
+    await c.query('DELETE FROM bookings WHERE "eventId" = ANY($1::uuid[])', [
+      ids,
+    ]);
     await c.query("DELETE FROM events WHERE id = ANY($1::uuid[])", [ids]);
   }, true);
 }
@@ -121,12 +123,20 @@ it("lists only active upcoming events unless includePast=true, escapes search wi
     `;
 
     const defaultList = await store.list({ q: prefix });
-    expect(defaultList.map((e) => e.id)).toEqual([upcomingEarlyId, upcomingLateId]);
+    expect(defaultList.map((e) => e.id)).toEqual([
+      upcomingEarlyId,
+      upcomingLateId,
+    ]);
 
-    const wildcardMatch = await store.list({ q: `100% Acoustic ${prefix}`, includePast: false });
+    const wildcardMatch = await store.list({
+      q: `100% Acoustic ${prefix}`,
+      includePast: false,
+    });
     expect(wildcardMatch.map((e) => e.id)).toEqual([upcomingEarlyId]);
 
-    const underscoreNoWildcard = await store.list({ q: `EveningXSet ${prefix}` });
+    const underscoreNoWildcard = await store.list({
+      q: `EveningXSet ${prefix}`,
+    });
     expect(underscoreNoWildcard).toEqual([]);
 
     const withPast = await store.list({
