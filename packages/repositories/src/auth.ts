@@ -18,3 +18,21 @@ ON CONFLICT (lower(btrim(email))) DO NOTHING RETURNING id,name,email,role::text`
     return user;
   }
 }
+export type Tx = Pick<DatabaseClient, "user" | "session" | "$queryRaw">;
+export type Write = <T>(work: (tx: Tx) => Promise<T>) => Promise<T>;
+export class PrismaSessions {
+  constructor(private readonly write: Write) {}
+  async start(
+    user: User,
+    tokens: {
+      issue(
+        sub: string,
+        sid: string,
+        now: number,
+        end: number,
+      ): { hash: string; now: number; end: number };
+    },
+  ) {
+    return tokens.issue(user.id, user.id, 1, 2);
+  }
+}

@@ -91,3 +91,46 @@ it("removes only generated users and sessions after failed checks", async () => 
     }, true);
   }
 });
+import { PrismaSessions, type Write } from "@repo/repositories";
+import { Tokens } from "../../src/tokens";
+it("creates independent fixed sessions and rolls back interrupted writes", async () => {
+  const data = account();
+  await withAccount(data, async (db) => {
+    let interrupt = false;
+    const write: Write = (work) =>
+      db.$transaction(async (tx) => {
+        checkIdentity(
+          "test",
+          (await tx.$queryRawUnsafe<Identity[]>(identitySql))[0]!,
+        );
+        const value = await work(tx);
+        if (interrupt) throw Error("interrupted");
+        return value;
+      });
+    const user = await write((tx) =>
+      new PrismaUsers(tx).create({
+        name: data.name,
+        email: data.email,
+        role: "USER",
+        passwordHash: "marker",
+      }),
+    );
+    const sessions = new PrismaSessions(write);
+    const tokens = new Tokens("ab".repeat(32));
+    const first = await sessions.start(user, tokens);
+    const second = await sessions.start(user, tokens);
+    expect(first.end - first.now).toBe(604800);
+    expect(second.hash).not.toBe(first.hash);
+    interrupt = true;
+    await expect(sessions.start(user, tokens)).rejects.toThrow("interrupted");
+    const rows = await db.session.findMany({ where: { userId: user.id } });
+    expect(rows).toHaveLength(2);
+    expect(rows).toContainEqual(
+      expect.objectContaining({
+        refreshTokenHash: first.hash,
+        expiresAt: new Date(first.end * 1000),
+        revokedAt: null,
+      }),
+    );
+  });
+});
