@@ -30,3 +30,18 @@ it("normalizes only identity fields and rejects extra keys", () => {
     profile,
   );
 });
+it("counts characters and bytes without changing passwords", () => {
+  for (const password of [" abcdef ", "😀".repeat(8), "a".repeat(72)])
+    expect(registration.parse({ ...data, password }).password).toBe(password);
+  for (const password of [
+    "😀".repeat(7),
+    "1234567",
+    "a".repeat(73),
+    "😀".repeat(18) + "x",
+    "abc\0defgh",
+    "abcdefgh\ud800",
+    123,
+    undefined,
+  ])
+    expect(registration.safeParse({ ...data, password }).success).toBe(false);
+});
