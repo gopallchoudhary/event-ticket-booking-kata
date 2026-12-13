@@ -45,3 +45,11 @@ it("rejects malformed JSON before dispatch", async () => {
   safeError(response, 400, "INVALID_JSON");
   expect(check).not.toHaveBeenCalled();
 });
+it("returns a safe API fallback without probing", async () => {
+  const check = vi.fn();
+  const result = await request(
+    createApp(new AvailabilityService({ check })),
+  ).post("/api/private-marker");
+  safeError(result, 404, "NOT_FOUND");
+  expect(check).not.toHaveBeenCalled();
+});
