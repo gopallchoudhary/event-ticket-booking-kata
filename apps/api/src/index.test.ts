@@ -1,0 +1,53 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import express from "express";
+import http from "node:http";
+
+const { readFileSync, listen } = vi.hoisted(() => ({
+  readFileSync: vi.fn(),
+  listen: vi.fn(),
+}));
+vi.mock("node:fs", () => ({ readFileSync }));
+vi.mock("express", () => ({ default: vi.fn() }));
+vi.mock("node:http", () => ({
+  default: { createServer: vi.fn(() => ({ listen })) },
+}));
+
+const originalExitCode = process.exitCode;
+beforeEach(() => {
+  vi.resetModules();
+  vi.stubEnv("NODE_ENV", "test");
+  vi.stubEnv("PORT", undefined);
+  readFileSync.mockReturnValue("PORT=8123");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(process, "exit").mockImplementation(vi.fn<() => never>());
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+  vi.unstubAllEnvs();
+  process.exitCode = originalExitCode;
+});
+
+it.each(["PORT", "NODE_ENV", "file"])(
+  "stops before initialization on invalid %s",
+  async (field) => {
+    if (field === "file")
+      readFileSync.mockImplementationOnce(() => {
+        throw new Error("private-marker");
+      });
+    else vi.stubEnv(field, "private-marker");
+    vi.stubEnv("SECRET", "secret-marker");
+    await import("./index");
+    expect(express).not.toHaveBeenCalled();
+    expect(http.createServer).not.toHaveBeenCalled();
+    expect(listen).not.toHaveBeenCalled();
+    expect(console.log).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      field === "file"
+        ? "Cannot read API settings from .env.test"
+        : "Invalid API setting: " + field,
+    );
+  },
+);
