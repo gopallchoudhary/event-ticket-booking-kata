@@ -43,3 +43,47 @@ it("reads a Prisma user through a separate connection at the same instant", asyn
     }, true);
   }
 });
+import { addUser, rejects } from "./fixtures";
+it("defaults to USER and enforces roles and normalized emails", () =>
+  transaction(async (c) => {
+    expect(
+      (
+        await c.query(
+          "SELECT column_default FROM information_schema.columns WHERE table_name='users' AND column_name='role'",
+        )
+      ).rows[0].column_default,
+    ).toContain("USER");
+    const user = await addUser(c),
+      other = await addUser(c);
+    await c.query("UPDATE users SET role='ADMIN' WHERE id=$1", [other]);
+    await rejects(
+      c,
+      "UPDATE users SET role='OWNER' WHERE id=$1",
+      [user],
+      "22P02",
+    );
+    const variant = " " + user.toUpperCase() + " ";
+    await rejects(
+      c,
+      'INSERT INTO users(name,email,"passwordHash") VALUES ($1,$1,$1)',
+      [variant],
+      "23505",
+    );
+    await rejects(
+      c,
+      "UPDATE users SET email=$1 WHERE id=$2",
+      [variant, other],
+      "23505",
+    );
+    expect(
+      (
+        await c.query(
+          "SELECT role,email FROM users WHERE id=ANY($1) ORDER BY role",
+          [[user, other]],
+        )
+      ).rows,
+    ).toEqual([
+      { role: "USER", email: user },
+      { role: "ADMIN", email: other },
+    ]);
+  }));

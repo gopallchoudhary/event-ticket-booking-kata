@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { randomUUID } from "node:crypto";
 import { openPool, identitySql, type PoolClient } from "@repo/db";
 import {
@@ -39,4 +40,24 @@ export async function transaction<T>(
   } finally {
     await pool.end();
   }
+}
+export async function rejects(
+  c: Connection,
+  sql: string,
+  args: unknown[],
+  code: string,
+) {
+  await c.query("SAVEPOINT rejected");
+  try {
+    await expect(c.query(sql, args)).rejects.toMatchObject({ code });
+  } finally {
+    await c.query("ROLLBACK TO SAVEPOINT rejected");
+  }
+}
+export async function addUser(c: Connection, user = id()) {
+  await c.query(
+    'INSERT INTO users(id,name,email,"passwordHash") VALUES ($1,$2,$3,$4)',
+    [user, "fixture", user, "marker"],
+  );
+  return user;
 }
