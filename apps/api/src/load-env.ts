@@ -57,8 +57,13 @@ export function loadRuntime(input: NodeJS.ProcessEnv) {
 export function loadEnv(input: NodeJS.ProcessEnv) {
   return loadRuntime(input).env;
 }
-export function loadAuth(
-  input: NodeJS.ProcessEnv,
-): { origin: string; secret: string } | undefined {
-  return undefined;
+export function loadAuth(input: NodeJS.ProcessEnv) {
+  const { NODE_ENV } = createEnv({ NODE_ENV: input.NODE_ENV });
+  const settings: NodeJS.ProcessEnv =
+    NODE_ENV === "production"
+      ? input
+      : readSettings(NODE_ENV === "test" ? ".env.test" : ".env");
+  const { JWT_ACCESS_SECRET: secret, WEB_ORIGIN: origin } = settings;
+  if (secret === undefined && origin === undefined) return undefined;
+  return { secret, origin };
 }
