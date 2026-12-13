@@ -426,3 +426,92 @@ it(
     }),
   15000,
 );
+import { digest } from "../../src/tokens";
+const hashOf = (cookie: string) =>
+  digest(refreshOnly(cookie).slice("refresh_token=".length));
+it(
+  "observes a single refresh winner under contention",
+  () =>
+    signed(async (api, db, user, a) => {
+      const pending: Promise<request.Response>[] = [];
+      try {
+        await transaction(async (c) => {
+          await c.query(
+            'SELECT id FROM sessions WHERE "refreshTokenHash"=$1 FOR UPDATE',
+            [hashOf(a)],
+          );
+          for (let i = 0; i < 2; i++)
+            pending.push(refresh(api, a).then((r) => r));
+          await waitForBlocked(c, 2);
+        });
+        const results = await Promise.all(pending);
+        expect(results.map((r) => r.status).sort()).toEqual([200, 401]);
+        const winner = jar(results.find((r) => r.status === 200)!);
+        expect(jar(results.find((r) => r.status === 401)!)).toBe("");
+        expect(
+          await db.session.count({
+            where: { userId: user, refreshTokenHash: hashOf(winner) },
+          }),
+        ).toBe(1);
+        expect((await refresh(api, winner)).status).toBe(200);
+      } finally {
+        await Promise.allSettled(pending);
+      }
+    }),
+  15000,
+);
+import { PrismaSessions } from "@repo/repositories";
+it(
+  "rolls back signing failure and checks expiration after a lock wait",
+  () =>
+    signed(async (api, db, user, a, b) => {
+      const repo = new PrismaSessions((work) =>
+        db.$transaction(async (tx) => {
+          checkIdentity(
+            "test",
+            (
+              await tx.$queryRawUnsafe<
+                { db: string; role: string; schema: string }[]
+              >(identitySql)
+            )[0]!,
+          );
+          return work(tx);
+        }),
+      );
+      const replacement = new Tokens(settings.secret).replacement();
+      await expect(
+        repo.rotate(hashOf(a), {
+          ...replacement,
+          issue: () => {
+            throw Error("signing failure");
+          },
+        }),
+      ).rejects.toThrow("signing failure");
+      expect((await refresh(api, a)).status).toBe(200);
+      let pending: Promise<request.Response> | undefined;
+      try {
+        await transaction(async (c) => {
+          await c.query(
+            'SELECT id FROM sessions WHERE "refreshTokenHash"=$1 FOR UPDATE',
+            [hashOf(b)],
+          );
+          pending = refresh(api, b).then((r) => r);
+          await waitForBlocked(c, 1);
+          await c.query(
+            'UPDATE sessions SET "expiresAt"=clock_timestamp() WHERE "refreshTokenHash"=$1',
+            [hashOf(b)],
+          );
+        }, true);
+        expect((await pending)?.status).toBe(401);
+        expect(
+          await db.session.count({
+            where: { userId: user, refreshTokenHash: hashOf(b) },
+          }),
+        ).toBe(1);
+      } finally {
+        await pending;
+      }
+    }),
+  15000,
+);
+import { identitySql } from "@repo/db";

@@ -37,7 +37,10 @@ export async function waitForBlocked(c: Connection, count: number) {
   while (Date.now() < limit) {
     await c.query("SELECT pg_stat_clear_snapshot()");
     const r = await c.query(
-      "SELECT pid FROM pg_stat_activity WHERE pg_backend_pid()=ANY(pg_blocking_pids(pid))",
+      `WITH RECURSIVE waiting(pid) AS (
+SELECT pg_backend_pid() UNION
+SELECT a.pid FROM pg_stat_activity a JOIN waiting w ON w.pid=ANY(pg_blocking_pids(a.pid))
+) SELECT pid FROM waiting WHERE pid<>pg_backend_pid()`,
     );
     if (r.rowCount === count) return;
   }
