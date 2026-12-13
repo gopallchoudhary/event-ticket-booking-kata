@@ -27,6 +27,8 @@ jobs:
       - run: pnpm build
       - name: Backend unit tests and V8 coverage
         run: pnpm test:coverage
+      - name: Frontend component tests
+        run: pnpm test:component
       - name: Verify the isolated test database
         shell: bash
         run: |
@@ -39,4 +41,4 @@ jobs:
       - run: pnpm test:integration
       - name: Report pending suites
         run: |
-          echo "Pending first application tests: component and browser." >> "$GITHUB_STEP_SUMMARY"
+          echo "Pending hosted workflow step: Playwright browser E2E suite (run locally via pnpm test:e2e)." >> "$GITHUB_STEP_SUMMARY"

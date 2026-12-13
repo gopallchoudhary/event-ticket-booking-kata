@@ -48,15 +48,15 @@ Run these commands from the root. The first four are read-only with respect to s
 
 ## Tests
 
-Run from the root. Each explicit command exits unsuccessfully if no tests match or a test fails. Backend unit and integration suites are active. Generate the client first.
+Run from the root. Each explicit command exits unsuccessfully if no tests match or a test fails. Backend unit, backend integration, frontend component, and Playwright E2E suites are active. Generate the client first.
 
-| Command                 | Discovery and prerequisites                                                                                                                                                                           |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm test:unit`        | `tests/unit/**/*.test.ts` in each app or package. No database or network required.                                                                                                                    |
-| `pnpm test:integration` | `tests/integration/**/*.test.ts` in each app or package. Persistence tests require the isolated test database and `pnpm db:migrate:test`.                                                             |
-| `pnpm test:component`   | `apps/web/tests/component/**/*.test.{ts,tsx}` with React Testing Library and jsdom                                                                                                                    |
-| `pnpm test:e2e`         | Playwright `*.spec.ts` journeys under the root `tests/e2e/`. Install Chromium with `pnpm exec playwright install chromium --only-shell`. Future journeys require both apps running against test data. |
-| `pnpm test:coverage`    | Unit-only backend V8 coverage. Open `coverage/unit/index.html` after a successful run.                                                                                                                |
+| Command                 | Discovery and prerequisites                                                                                                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test:unit`        | `tests/unit/**/*.test.ts` in each app or package. No database or network required.                                                                                                                                  |
+| `pnpm test:integration` | `tests/integration/**/*.test.ts` in each app or package. Persistence tests require the isolated test database and `pnpm db:migrate:test`.                                                                           |
+| `pnpm test:component`   | `apps/web/tests/component/**/*.test.{ts,tsx}` with React Testing Library and jsdom                                                                                                                                  |
+| `pnpm test:e2e`         | Playwright `*.spec.ts` journeys under the root `tests/e2e/`. Install Chromium with `pnpm exec playwright install chromium --only-shell`. Exercises real built API, Vite preview SPA, and `tickets_test` PostgreSQL. |
+| `pnpm test:coverage`    | Unit-only backend V8 coverage. Open `coverage/unit/index.html` after a successful run.                                                                                                                              |
 
 Keep integration tests out of unit directories. Supertest can exercise the Express app in process. Use actual PostgreSQL for repository behavior and independent connections for contention tests.
 
@@ -99,7 +99,7 @@ PostgreSQL uses the supplied password during first initialization. Editing an en
 
 [Verify workspace](.github/workflows/verify.yml) runs on pushes and pull requests. It installs locked dependencies, checks formatting, lint and types, builds both apps and verifies the test database name on a fresh runner.
 
-Before database setup, the required `pnpm test:coverage` step runs the full backend unit suite with V8. A failed assertion or empty suite fails that revision. Guarded test migration and uncached integration tests follow database setup. Component and browser checks remain pending until their first real tests.
+Before database setup, the required `pnpm test:coverage` and `pnpm test:component` steps run the backend unit suite with V8 and the frontend React Testing Library component suite. A failed assertion or empty suite fails that revision. Guarded test migration and uncached integration tests follow database setup. Playwright browser E2E journeys are verified locally via `pnpm test:e2e` and remain pending in the hosted workflow.
 
 ## My AI Usage
 
