@@ -31,6 +31,6 @@ export interface BookingService {
 export class Bookings implements BookingService {
   constructor(private readonly repo: BookingRepository) {}
   async book(input: BookingCommand): Promise<BookingResult> {
-    throw Error("Unavailable");
+    return this.repo.allocate(input);
   }
 }
