@@ -155,3 +155,37 @@ it.each([true, false])(
       await inventory(db, other, commit ? 2 : 4, commit ? 1 : 0);
     }),
 );
+
+it(
+  "recovers after a bounded lock timeout",
+  () =>
+    trial(async ({ db, input, book }) => {
+      await transaction(async (c) => {
+        await c.query("SELECT id FROM events WHERE id=$1 FOR UPDATE", [
+          input.eventId,
+        ]);
+        const pending = book();
+        await waitForBlocked(c, 1);
+        await expect(pending).rejects.toMatchObject({
+          code: "EVENTS_UNAVAILABLE",
+        });
+      });
+      await inventory(db, input.eventId, 4, 0);
+      await book();
+      await inventory(db, input.eventId, 2, 1);
+    }),
+  10000,
+);
+
+import { createDbWrite } from "../../src/common/utils/db-write";
+it("configures the booking writer with a transaction-local lock budget", () =>
+  trial(async ({ db }) => {
+    const writer = createDbWrite(db);
+    const [settings] = await writer(
+      (tx) =>
+        tx.$queryRaw<
+          { budget: string; isolation: string }[]
+        >`SELECT current_setting('lock_timeout') AS budget, current_setting('transaction_isolation') AS isolation`,
+    );
+    expect(settings).toEqual({ budget: "1s", isolation: "read committed" });
+  }));
