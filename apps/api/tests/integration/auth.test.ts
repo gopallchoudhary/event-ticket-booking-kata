@@ -235,3 +235,54 @@ it("reports unavailable storage without leaking credentials", async () => {
     await db.$disconnect();
   }
 });
+async function signed(
+  work: (
+    api: ReturnType<typeof appFor>,
+    db: DatabaseClient,
+    user: string,
+    jarA: string,
+    jarB: string,
+  ) => Promise<void>,
+) {
+  const data = account();
+  await withAccount(data, async (db) => {
+    const api = appFor(db);
+    const user = await post(api, "register").send(data).expect(201);
+    const sign = async () =>
+      jar(await post(api, "login").send(credentials(data)).expect(200));
+    await work(api, db, user.body.id, await sign(), await sign());
+  });
+}
+const me = (api: ReturnType<typeof appFor>, cookie: string) =>
+  request(api).get("/api/auth/me?role=ADMIN&id=other").set("Cookie", cookie);
+it(
+  "identifies only the active cookie owner",
+  () =>
+    signed(async (api, db, user, a, b) => {
+      const r = await me(api, a);
+      expect(r.status).toBe(200);
+      expect(r.body).toMatchObject({ id: user, role: "USER" });
+      expect(jar(r)).toBe("");
+      for (const proof of [
+        "",
+        a.split("; ")[1]!,
+        a.replace("access_token=", "access_token=x"),
+      ]) {
+        const denied = await me(api, proof).set("Authorization", "Bearer " + a);
+        expect(denied.status).toBe(401);
+        expect(denied.body.error.code).toBe("UNAUTHENTICATED");
+      }
+      await transaction(async (c) => {
+        await c.query("UPDATE users SET role=$1 WHERE id=$2", ["ADMIN", user]);
+      }, true);
+      expect((await me(api, b)).body.role).toBe("ADMIN");
+      await transaction(async (c) => {
+        await c.query(
+          'UPDATE sessions SET "expiresAt"=clock_timestamp() WHERE "userId"=$1',
+          [user],
+        );
+      }, true);
+      expect((await me(api, b)).status).toBe(401);
+    }),
+  10000,
+);
