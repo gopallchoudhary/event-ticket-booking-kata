@@ -7,6 +7,45 @@ info:
     Authentication responses use Cache-Control no-store.
   version: 1.0.0
 paths:
+  /api/auth/register:
+    post:
+      summary: Register a USER and require a separate login
+      parameters:
+        - { in: header, name: Origin, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Protection,
+            required: true,
+            schema: { type: string, enum: ["1"] },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+                email: { type: string, format: email }
+                password:
+                  {
+                    type: string,
+                    minLength: 8,
+                    description: Maximum 72 UTF-8 bytes,
+                  }
+      responses:
+        "201":
+          description: Public profile without a session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+        "400": { description: VALIDATION_ERROR }
+        "403": { description: CSRF_REJECTED }
+        "409": { description: EMAIL_TAKEN }
+        "415": { description: UNSUPPORTED_MEDIA_TYPE }
+        "503": { description: AUTH_UNAVAILABLE }
   /api/health:
     get:
       security: []
@@ -56,6 +95,15 @@ paths:
         "500": { $ref: "#/components/responses/Internal" }
 components:
   schemas:
+    Profile:
+      type: object
+      additionalProperties: false
+      required: [id, name, email, role]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [USER, ADMIN] }
     ApiError:
       type: object
       required: [error]
