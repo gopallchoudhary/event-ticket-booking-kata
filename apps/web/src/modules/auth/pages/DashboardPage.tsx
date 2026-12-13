@@ -1,4 +1,5 @@
-import { LogOut, ShieldCheck, UserCheck } from "lucide-react";
+import { LogOut, RefreshCw, ShieldCheck, UserCheck } from "lucide-react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { AuthApi } from "../auth.api";
 import { useLogoutMutation, useSessionQuery } from "../auth.queries";
@@ -12,6 +13,7 @@ export type DashboardPageProps = {
 export function DashboardPage({ api, coordinator }: DashboardPageProps) {
   const { data: user } = useSessionQuery(api);
   const logoutMutation = useLogoutMutation(api, coordinator);
+  const [refreshing, setRefreshing] = useState(false);
 
   if (!user) return null;
 
@@ -43,6 +45,23 @@ export function DashboardPage({ api, coordinator }: DashboardPageProps) {
       </div>
 
       <div className="mt-6 flex flex-wrap gap-3 border-t border-slate-200 pt-4 text-sm">
+        <button
+          type="button"
+          disabled={refreshing}
+          onClick={() => {
+            setRefreshing(true);
+            void coordinator.refresh().finally(() => {
+              setRefreshing(false);
+            });
+          }}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+        >
+          <RefreshCw
+            className={`h-4 w-4${refreshing ? " animate-spin" : ""}`}
+            aria-hidden="true"
+          />
+          {refreshing ? "Refreshing session..." : "Refresh session"}
+        </button>
         <Link
           to="/admin"
           className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 font-medium text-slate-800 hover:bg-slate-200"
