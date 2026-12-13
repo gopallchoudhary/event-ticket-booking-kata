@@ -63,6 +63,8 @@ export async function addUser(c: Connection, user: string = id()) {
 }
 export async function cleanup(c: Connection, run: string) {
   await verify(c);
+  await c.query("DELETE FROM bookings WHERE id=$1", [run]);
+  await c.query("DELETE FROM events WHERE id=$1", [run]);
   await c.query("DELETE FROM sessions WHERE id=$1", [run]);
   await c.query("DELETE FROM users WHERE id=$1", [run]);
 }
