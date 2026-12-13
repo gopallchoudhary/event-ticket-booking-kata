@@ -1,4 +1,13 @@
-import type { BookingDto, BookingHistory } from "@repo/contracts";
+import {
+  bookingBody,
+  bookingDto,
+  bookingHistory,
+  bookingKey,
+  bookingParams,
+  eventIdParam,
+  type BookingDto,
+  type BookingHistory,
+} from "@repo/contracts";
 import type { AxiosInstance } from "axios";
 
 export type BookingHistoryItem = BookingHistory["bookings"][number];
@@ -15,16 +24,45 @@ export type BookingsApi = {
   cancel: (bookingId: string) => Promise<BookingDto>;
 };
 
-export function createBookingsApi(_client: AxiosInstance): BookingsApi {
+/** Constructs the typed bookings API client over the shared credentialed Axios instance. */
+export function createBookingsApi(client: AxiosInstance): BookingsApi {
   return {
-    book: async () => {
-      throw new Error("BookingsApi.book not implemented");
+    book: async (input) => {
+      const parsedId = bookingParams.safeParse({ id: input.eventId });
+      if (!parsedId.success) {
+        throw new Error("Invalid event identifier.");
+      }
+      const parsedBody = bookingBody.safeParse({ tickets: input.tickets });
+      if (!parsedBody.success) {
+        throw new Error("Ticket count must be a positive whole number.");
+      }
+      const parsedKey = bookingKey.safeParse(input.idempotencyKey);
+      if (!parsedKey.success) {
+        throw new Error("Invalid booking idempotency key.");
+      }
+
+      const res = await client.post(
+        `/events/${parsedId.data.id}/book`,
+        parsedBody.data,
+        {
+          headers: {
+            "Idempotency-Key": parsedKey.data,
+          },
+        },
+      );
+      return bookingDto.parse(res.data);
     },
     listMine: async () => {
-      throw new Error("BookingsApi.listMine not implemented");
+      const res = await client.get("/bookings/me");
+      return bookingHistory.parse(res.data).bookings;
     },
-    cancel: async () => {
-      throw new Error("BookingsApi.cancel not implemented");
+    cancel: async (bookingId) => {
+      const parsedId = eventIdParam.safeParse({ id: bookingId });
+      if (!parsedId.success) {
+        throw new Error("Invalid booking identifier.");
+      }
+      const res = await client.post(`/bookings/${parsedId.data.id}/cancel`, {});
+      return bookingDto.parse(res.data);
     },
   };
 }
