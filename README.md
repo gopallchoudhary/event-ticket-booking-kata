@@ -104,6 +104,8 @@ I used OpenAI Codex CLI to compare the assessment with the starter workspace, ex
 
 Codex aligned the TypeScript and lint tooling, configured the test runners and GitHub Actions, and verified the build cache and database isolation. It used temporary passing and failing samples to check the runners. These samples are excluded from application test results.
 
+For API configuration, Codex drafted the OpenSpec scenarios, wrote and ran failing tests before implementing validation and startup changes, and enabled unit coverage in CI. I selected the supported modes and decimal-only port syntax with leading zeros.
+
 The active Codex session is pending export. Before submission, preserve each complete tool-native history under [prompts/](prompts/) or include a permitted public share link. Only credentials, personal information and local paths may be redacted. Do not reformat, summarize or convert the exports.
 
 Personal reflection is pending author review.
