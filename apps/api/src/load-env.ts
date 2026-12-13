@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import { parse } from "dotenv";
 import { createEnv } from "./env";
 
-function readPort() {
+function readPort(file: string) {
   try {
-    return parse(readFileSync(new URL("../.env", import.meta.url), "utf8")).PORT;
+    return parse(readFileSync(new URL(file, import.meta.url), "utf8")).PORT;
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") {
       return undefined;
@@ -14,5 +14,8 @@ function readPort() {
 }
 
 export function loadEnv(input: NodeJS.ProcessEnv) {
-  return createEnv({ NODE_ENV: input.NODE_ENV, PORT: readPort() });
+  const { NODE_ENV } = createEnv({ NODE_ENV: input.NODE_ENV });
+  if (NODE_ENV === "production") return createEnv(input);
+  const file = NODE_ENV === "test" ? "../.env.test" : "../.env";
+  return createEnv({ NODE_ENV, PORT: readPort(file) });
 }
