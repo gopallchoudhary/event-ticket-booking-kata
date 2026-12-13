@@ -515,3 +515,42 @@ it(
   15000,
 );
 import { identitySql } from "@repo/db";
+const logout = (api: ReturnType<typeof appFor>, cookie: string) =>
+  post(api, "logout").set("Cookie", cookie);
+it(
+  "prioritizes access, clears both paths and revokes only that session",
+  () =>
+    signed(async (api, db, user, a, b) => {
+      const result = await logout(
+        api,
+        a.split(";")[0] + "; " + refreshOnly(b),
+      ).send({ userId: "other" });
+      expect(result.status).toBe(204);
+      expect(result.text).toBe("");
+      const clear = result.get("Set-Cookie") ?? [];
+      expect(clear).toHaveLength(2);
+      for (const [i, path] of ["/api", "/api/auth"].entries()) {
+        expect(clear[i]).toContain("Path=" + path + ";");
+        expect(clear[i]).toContain("1970");
+        expect(clear[i]).toContain("HttpOnly");
+      }
+      expect((await me(api, a)).status).toBe(401);
+      expect((await refresh(api, a)).status).toBe(401);
+      expect((await logout(api, a)).status).toBe(401);
+      expect((await me(api, b)).status).toBe(200);
+      expect(
+        await db.session.count({ where: { userId: user, revokedAt: null } }),
+      ).toBe(1);
+      const expired = new Tokens(settings.secret).issue(user, id(), 1, 60);
+      expect(
+        (
+          await logout(
+            api,
+            "access_token=" + expired.access + "; " + refreshOnly(b),
+          )
+        ).status,
+      ).toBe(204);
+      expect((await me(api, b)).status).toBe(401);
+    }),
+  15000,
+);
