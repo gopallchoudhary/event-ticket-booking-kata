@@ -8,7 +8,7 @@ Use Vitest under the owning workspace’s `tests/unit/`. Use `apps/api/tests/int
 
 - [x] 1.1 BOOK-02 — Drive a strict request schema in `packages/contracts/tests/unit/bookings.test.ts`. Verify the UUID rule and canonical case, integer limits 1 and 2147483647, invalid types, overflows and rejection of extra ownership, price and status fields.
 - [x] 1.2 BOOK-02 — Drive key validation separately. Verify missing, blank, internal whitespace, comma, duplicate representations, non-ASCII, 1/128/129 characters and case preservation. Document the mandatory client key and one-key-per-intention rule in the OpenAPI parameter definition.
-- [ ] 1.3 BOOK-03 — Drive a pure service-layer amount calculation with unit tests for zero, four at 19.99, decimal padding and totals beyond safe integer cents. Verify exact two-place strings without floating-point arithmetic.
+- [x] 1.3 BOOK-03 — Drive a pure service-layer amount calculation with unit tests for zero, four at 19.99, decimal padding and totals beyond safe integer cents. Verify exact two-place strings without floating-point arithmetic.
 - [ ] 1.4 BOOK-03/05 — Drive the public booking DTO for confirmed and cancelled snapshots. Check field allowlist, timestamps, price strings, status and cancellation time consistency. Document request and response schemas in `docs/openapi.yaml` and compare both example objects with the contracts.
 
 ## 2. Application decisions and atomic allocation
