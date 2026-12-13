@@ -87,3 +87,8 @@ it("does not reach storage without verified access", async () => {
   expect(await svc.identify("malformed")).toBeNull();
   expect(active).not.toHaveBeenCalled();
 });
+it("caps access at the original session deadline", () => {
+  const pair = tokens.issue(sub, sid, now, now + 60);
+  expect(tokens.read(pair.access, now + 59)).toEqual({ sub, sid });
+  expect(tokens.read(pair.access, now + 60)).toBeNull();
+});

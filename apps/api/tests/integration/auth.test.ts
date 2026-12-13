@@ -158,7 +158,7 @@ it.each([false, true])(
         refresh: "b",
         hash: "private",
         now: 0,
-        end: 604800,
+        end: 60,
       });
       res.end();
     });
@@ -166,8 +166,8 @@ it.each([false, true])(
     const values = r.headers["set-cookie"];
     expect(values).toHaveLength(2);
     for (const [i, prefix] of [
-      "access_token=a; Max-Age=900; Path=/api;",
-      "refresh_token=b; Max-Age=604800; Path=/api/auth;",
+      "access_token=a; Max-Age=60; Path=/api;",
+      "refresh_token=b; Max-Age=60; Path=/api/auth;",
     ].entries()) {
       const cookie = values?.[i];
       expect(cookie).toContain(prefix);
