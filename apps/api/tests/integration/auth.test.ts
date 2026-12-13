@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
 import request from "supertest";
-import { createApp } from "../../src/server";
+import { createApp } from "../../src/app";
 it("disables all known operations without affecting probes or unknown paths", async () => {
   const api = request(createApp());
   for (const path of ["register", "login", "logout", "refresh", "me"]) {
@@ -147,7 +147,7 @@ it("serializes concurrent normalized registrations", async () => {
   });
 }, 10000);
 import express from "express";
-import { cookies } from "../../src/cookies";
+import { cookies } from "../../src/config/cookie";
 it.each([
   [false, 604800, 900],
   [true, 604800, 900],
@@ -291,7 +291,7 @@ it(
     }),
   10000,
 );
-import { protect } from "../../src/authorize";
+import { protect } from "../../src/middlewares/authorize.middleware";
 it("dispatches admin actions only for a current administrator", async () => {
   const app = express();
   let role: "USER" | "ADMIN" = "USER";
@@ -316,7 +316,7 @@ it("dispatches admin actions only for a current administrator", async () => {
   await api.get("/").set("proof", "1").expect(403);
   expect(calls).toBe(1);
 });
-import { Tokens } from "../../src/tokens";
+import { Tokens } from "../../src/modules/auth/auth.tokens";
 import { id } from "./fixtures";
 it(
   "denies mismatched, absent and revoked sessions",
@@ -347,8 +347,8 @@ it(
   10000,
 );
 import { seedAdmin } from "@repo/db";
-import { passwords } from "../../src/passwords";
-import { checkIdentity } from "../../src/database-target";
+import { passwords } from "../../src/modules/auth/auth.passwords";
+import { checkIdentity } from "../../src/config/database-target";
 it("provisions one administrator and never overwrites a user", async () => {
   const data = account();
   await withAccount(data, async (db) => {
@@ -426,7 +426,7 @@ it(
     }),
   15000,
 );
-import { digest } from "../../src/tokens";
+import { digest } from "../../src/modules/auth/auth.tokens";
 const hashOf = (cookie: string) =>
   digest(refreshOnly(cookie).slice("refresh_token=".length));
 it(

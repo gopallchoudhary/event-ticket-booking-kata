@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { adminInput } from "../../src/admin";
+import { adminInput } from "../../src/config/admin";
 const values = {
   ADMIN_NAME: "Admin",
   ADMIN_EMAIL: "a@example.test",

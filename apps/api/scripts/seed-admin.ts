@@ -1,8 +1,8 @@
 import { createClient, seedAdmin } from "@repo/db";
-import { adminInput } from "../src/admin";
-import { passwords } from "../src/passwords";
-import { loadRuntime } from "../src/load-env";
-import { checkEndpoint, checkIdentity } from "../src/database-target";
+import { adminInput } from "../src/config/admin";
+import { checkEndpoint, checkIdentity } from "../src/config/database-target";
+import { loadRuntime } from "../src/config/env";
+import { passwords } from "../src/modules/auth/auth.passwords";
 try {
   const { name, email, password } = adminInput(process.env);
   const url = checkEndpoint(

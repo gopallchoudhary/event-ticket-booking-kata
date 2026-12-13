@@ -1,11 +1,13 @@
 import { expect, it, vi } from "vitest";
-import { createEnv } from "../../src/env";
+import { createEnv } from "../../src/config/env.factory";
 
 it("imports without validating the ambient environment", async () => {
   vi.resetModules();
   vi.stubEnv("PORT", "invalid");
   try {
-    await expect(import("../../src/env")).resolves.toHaveProperty("createEnv");
+    await expect(
+      import("../../src/config/env.factory"),
+    ).resolves.toHaveProperty("createEnv");
   } finally {
     vi.unstubAllEnvs();
     vi.resetModules();

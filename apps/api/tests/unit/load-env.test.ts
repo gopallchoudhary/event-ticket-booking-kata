@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { loadEnv, loadRuntime } from "../../src/load-env";
+import { loadEnv, loadRuntime } from "../../src/config/env";
 
 const readFileSync = vi.hoisted(() => vi.fn());
 vi.mock("node:fs", () => ({ readFileSync }));

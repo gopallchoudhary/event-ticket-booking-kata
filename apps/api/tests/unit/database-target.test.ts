@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { migrate } from "../../src/database-target";
+import { migrate } from "../../src/config/database-target";
 const url = "postgresql://tickets_test:marker@127.0.0.1:55433/tickets_test";
 const identity = { db: "tickets_test", role: "tickets_test", schema: "public" };
 it.each([

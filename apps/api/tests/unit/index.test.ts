@@ -14,8 +14,13 @@ vi.mock("@repo/db", () => ({
 }));
 vi.mock("node:fs", () => ({ readFileSync }));
 vi.mock("express", async (original) => {
-  const module = await original<{ default: typeof express }>();
-  return { default: Object.assign(vi.fn(module.default), module.default) };
+  const module = await original<
+    typeof import("express") & { default: typeof express }
+  >();
+  return {
+    ...module,
+    default: Object.assign(vi.fn(module.default), module.default),
+  };
 });
 vi.mock("node:http", () => ({
   default: { createServer: vi.fn(() => ({ listen, close, once })) },
@@ -49,7 +54,7 @@ it.each(["PORT", "NODE_ENV", "file", "DATABASE_URL", "JWT_ACCESS_SECRET"])(
       });
     else vi.stubEnv(field, "private-marker");
     vi.stubEnv("SECRET", "secret-marker");
-    await import("../../src/index");
+    await import("../../src/server");
     expect(express).not.toHaveBeenCalled();
     expect(http.createServer).not.toHaveBeenCalled();
     expect(listen).not.toHaveBeenCalled();
@@ -68,7 +73,7 @@ it("listens once on the selected numeric port and announces readiness after bind
   listen.mockImplementationOnce((_port: number, ready: () => void) => {
     onListening = ready;
   });
-  await import("../../src/index");
+  await import("../../src/server");
   expect(readFileSync).toHaveBeenCalledBefore(vi.mocked(express));
   expect(express).toHaveBeenCalledTimes(1);
   expect(http.createServer).toHaveBeenCalledTimes(1);
@@ -82,7 +87,7 @@ it("listens once on the selected numeric port and announces readiness after bind
 it("closes HTTP before releasing a configured client on termination", async () => {
   readFileSync.mockReturnValue("KATA_TEST_PASSWORD=synthetic");
   const signals = vi.spyOn(process, "once").mockReturnValue(process);
-  await import("../../src/index");
+  await import("../../src/server");
   const shutdown = signals.mock.calls.find(
     ([signal]) => signal === "SIGTERM",
   )?.[1];

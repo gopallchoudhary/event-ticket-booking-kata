@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import bcrypt from "bcrypt";
-import { passwords } from "../../src/passwords";
+import { passwords } from "../../src/modules/auth/auth.passwords";
 it("salts each password independently", async () => {
   const first = await passwords.hash("abcdefgh");
   expect(await bcrypt.compare("abcdefgh", first)).toBe(true);
@@ -8,7 +8,7 @@ it("salts each password independently", async () => {
   expect(await passwords.hash("abcdefgh")).not.toBe(first);
 });
 import jwt from "jsonwebtoken";
-import { Tokens } from "../../src/tokens";
+import { Tokens } from "../../src/modules/auth/auth.tokens";
 import { createHash, randomUUID } from "node:crypto";
 const secret = "ab".repeat(32),
   sub = randomUUID(),

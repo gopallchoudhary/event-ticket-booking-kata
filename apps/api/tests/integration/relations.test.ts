@@ -1,6 +1,6 @@
 import { createClient, identitySql } from "@repo/db";
 import { it, expect } from "vitest";
-import { checkIdentity, type Identity } from "../../src/database-target";
+import { checkIdentity, type Identity } from "../../src/config/database-target";
 import { id, testUrl, withFixture } from "./fixtures";
 
 it("reads the committed booking graph and offset instants on another connection", async () => {

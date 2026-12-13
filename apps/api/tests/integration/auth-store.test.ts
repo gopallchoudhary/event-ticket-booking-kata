@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { createClient, identitySql } from "@repo/db";
 import { PrismaUsers } from "@repo/repositories";
-import { checkIdentity, type Identity } from "../../src/database-target";
+import { checkIdentity, type Identity } from "../../src/config/database-target";
 import { id, testUrl } from "./fixtures";
 it("maps only normalized email conflicts and preserves the first profile", async () => {
   const db = createClient(testUrl);
@@ -92,7 +92,7 @@ it("removes only generated users and sessions after failed checks", async () => 
   }
 });
 import { PrismaSessions, type Write } from "@repo/repositories";
-import { Tokens } from "../../src/tokens";
+import { Tokens } from "../../src/modules/auth/auth.tokens";
 it("creates independent fixed sessions and rolls back interrupted writes", async () => {
   const data = account();
   await withAccount(data, async (db) => {

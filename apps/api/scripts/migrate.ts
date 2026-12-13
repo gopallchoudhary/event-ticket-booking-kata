@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { inspectDatabase } from "@repo/db";
-import { migrate } from "../src/database-target";
-import { loadRuntime } from "../src/load-env";
+import { migrate } from "../src/config/database-target";
+import { loadRuntime } from "../src/config/env";
 try {
   const mode = process.argv[2];
   if (mode !== "development" && mode !== "test") throw Error();

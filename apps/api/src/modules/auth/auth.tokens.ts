@@ -1,4 +1,7 @@
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import jwt from "jsonwebtoken";
 import { z } from "zod";
+
 const claims = z.object({
   sub: z.uuid(),
   sid: z.uuid(),
@@ -9,12 +12,17 @@ const claims = z.object({
   exp: z.number().int(),
   iat: z.number().int(),
 });
-import jwt from "jsonwebtoken";
-import { randomBytes, randomUUID, createHash } from "node:crypto";
+
 export function digest(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
+
 export class Tokens {
+  constructor(
+    private readonly secret: string,
+    private readonly random = () => randomBytes(32).toString("base64url"),
+  ) {}
+
   read(value: unknown, now = Math.floor(Date.now() / 1000)) {
     if (typeof value !== "string") return null;
     try {
@@ -34,15 +42,13 @@ export class Tokens {
       return null;
     }
   }
-  constructor(
-    private readonly secret: string,
-    private readonly random = () => randomBytes(32).toString("base64url"),
-  ) {}
+
   digest(value: unknown) {
     return typeof value === "string" && /^[\w-]{43}$/.test(value)
       ? digest(value)
       : null;
   }
+
   replacement() {
     const refresh = this.random();
     return {
@@ -51,6 +57,7 @@ export class Tokens {
         this.issue(sub, sid, now, end, refresh),
     };
   }
+
   issue(
     sub: string,
     sid: string,

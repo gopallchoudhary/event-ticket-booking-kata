@@ -1,5 +1,5 @@
 import { it, expect, vi } from "vitest";
-import { loadAuth } from "../../src/load-env";
+import { loadAuth } from "../../src/config/env";
 const read = vi.hoisted(() => vi.fn());
 vi.mock("node:fs", () => ({ readFileSync: read }));
 const origin = "http://localhost:5173";

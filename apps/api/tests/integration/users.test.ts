@@ -9,7 +9,7 @@ it("stores user identity and hash fields", () =>
     createdAt: "timestamptz",
   }));
 import { createClient, identitySql } from "@repo/db";
-import { checkIdentity, type Identity } from "../../src/database-target";
+import { checkIdentity, type Identity } from "../../src/config/database-target";
 import { id, testUrl, transaction } from "./fixtures";
 it("reads a Prisma user through a separate connection at the same instant", async () => {
   const client = createClient(testUrl),

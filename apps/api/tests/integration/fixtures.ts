@@ -5,8 +5,8 @@ import {
   checkEndpoint,
   checkIdentity,
   type Identity,
-} from "../../src/database-target";
-import { loadRuntime } from "../../src/load-env";
+} from "../../src/config/database-target";
+import { loadRuntime } from "../../src/config/env";
 export const testUrl = checkEndpoint(
   "test",
   loadRuntime({ NODE_ENV: "test" }).url,
