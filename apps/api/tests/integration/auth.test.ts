@@ -169,7 +169,7 @@ it.each([false, true])(
       "access_token=a; Max-Age=900; Path=/api;",
       "refresh_token=b; Max-Age=604800; Path=/api/auth;",
     ].entries()) {
-      const cookie = values[i];
+      const cookie = values?.[i];
       expect(cookie).toContain(prefix);
       expect(cookie).toContain("HttpOnly");
       expect(cookie).toContain("SameSite=Lax");

@@ -1,3 +1,8 @@
+import { Sessions } from "@repo/services";
+import { PrismaSessions, type Write } from "@repo/repositories";
+import { Tokens } from "./tokens";
+import { identitySql } from "@repo/db";
+import { checkIdentity, type Identity } from "./database-target";
 import { Authentication } from "@repo/services";
 import { PrismaUsers } from "@repo/repositories";
 import { AuthController } from "./auth";
@@ -77,10 +82,22 @@ export function createApp(
     (req, res, next) => (auth && db ? next() : unavailable(req, res, next)),
   );
   if (auth && db) {
+    const write: Write = (work) =>
+      db.$transaction(async (tx) => {
+        if (process.env.NODE_ENV === "test")
+          checkIdentity(
+            "test",
+            (await tx.$queryRawUnsafe<Identity[]>(identitySql))[0]!,
+          );
+        return work(tx);
+      });
     const controller = new AuthController(
       new Authentication(new PrismaUsers(db), passwords),
+      new Sessions(new PrismaSessions(write), new Tokens(auth.secret)),
+      auth.origin.startsWith("https:"),
     );
     app.post("/api/auth/register", controller.register);
+    app.post("/api/auth/login", controller.login);
   }
   app.post(
     ["/api/auth/login", "/api/auth/logout", "/api/auth/refresh"],

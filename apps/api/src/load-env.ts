@@ -82,7 +82,9 @@ export function loadAuth(input: NodeJS.ProcessEnv) {
     })
     .safeParse(settings);
   if (!result.success)
-    throw Error("Invalid API setting: " + result.error.issues[0]?.path[0]);
+    throw Error(
+      "Invalid API setting: " + String(result.error.issues[0]?.path[0]),
+    );
   return {
     secret: result.data.JWT_ACCESS_SECRET,
     origin: result.data.WEB_ORIGIN,

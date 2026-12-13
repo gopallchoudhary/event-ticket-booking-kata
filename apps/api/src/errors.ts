@@ -17,11 +17,15 @@ export const apiError: ErrorRequestHandler = (
     return;
   }
   if (error instanceof AuthFailure && error.code === "EMAIL_TAKEN") {
+    response.status(409).json({
+      error: { code: error.code, message: "Email already registered." },
+    });
+    return;
+  }
+  if (error instanceof AuthFailure && error.code === "INVALID_CREDENTIALS") {
     response
-      .status(409)
-      .json({
-        error: { code: error.code, message: "Email already registered." },
-      });
+      .status(401)
+      .json({ error: { code: error.code, message: "Invalid credentials." } });
     return;
   }
   if (response.headersSent) {

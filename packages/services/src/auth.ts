@@ -14,6 +14,7 @@ export interface Passwords {
   hash(value: string): Promise<string>;
 }
 export interface AuthService {
+  verify(data: Omit<Registration, "name">): Promise<User>;
   register(data: Registration): Promise<User>;
 }
 export class Authentication implements AuthService {
@@ -58,4 +59,16 @@ export interface Issuer {
 }
 export interface SessionRepository {
   start(user: User, tokens: Issuer): Promise<Pair>;
+}
+export interface SessionService {
+  login(user: User): Promise<Pair>;
+}
+export class Sessions implements SessionService {
+  constructor(
+    private readonly repo: SessionRepository,
+    private readonly tokens: Issuer,
+  ) {}
+  login(user: User) {
+    return this.repo.start(user, this.tokens);
+  }
 }
