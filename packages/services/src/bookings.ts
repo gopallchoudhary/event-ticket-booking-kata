@@ -3,3 +3,34 @@ export function totalPrice(unit: string, tickets: number) {
   const cents = BigInt(whole + fraction.padEnd(2, "0")) * BigInt(tickets);
   return String(cents / 100n) + "." + String(cents % 100n).padStart(2, "0");
 }
+
+export interface BookingCommand {
+  userId: string;
+  eventId: string;
+  tickets: number;
+  key: string;
+}
+export interface BookingRecord extends Omit<BookingCommand, "key"> {
+  id: string;
+  ticketUnitPrice: string;
+  totalPrice: string;
+  bookedAt: string;
+  status: "CONFIRMED" | "CANCELLED";
+  cancelledAt: string | null;
+}
+export type BookingResult = {
+  kind: "created" | "existing";
+  booking: BookingRecord;
+};
+export interface BookingRepository {
+  allocate(input: BookingCommand): Promise<BookingResult>;
+}
+export interface BookingService {
+  book(input: BookingCommand): Promise<BookingResult>;
+}
+export class Bookings implements BookingService {
+  constructor(private readonly repo: BookingRepository) {}
+  async book(input: BookingCommand): Promise<BookingResult> {
+    throw Error("Unavailable");
+  }
+}

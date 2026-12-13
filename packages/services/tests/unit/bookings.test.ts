@@ -9,3 +9,29 @@ it("multiplies exact decimal ticket amounts", () => {
   ] as const)
     expect(domain.totalPrice(unit, count)).toBe(total);
 });
+
+const input = { userId: "user", eventId: "event", tickets: 2, key: "K" };
+const booking: domain.BookingRecord = {
+  id: "one",
+  userId: "user",
+  eventId: "event",
+  tickets: 2,
+  ticketUnitPrice: "1.00",
+  totalPrice: "2.00",
+  status: "CONFIRMED",
+  bookedAt: "2040-01-01T00:00:00.000Z",
+  cancelledAt: null,
+};
+it("allocates once per command and propagates failures", async () => {
+  const allocate = vi
+    .fn<domain.BookingRepository["allocate"]>()
+    .mockResolvedValueOnce({ kind: "created", booking })
+    .mockRejectedValueOnce(new Error("shortage"));
+  const service = new domain.Bookings({ allocate });
+  await expect(service.book(input)).resolves.toEqual({
+    kind: "created",
+    booking,
+  });
+  expect(allocate).toHaveBeenCalledExactlyOnceWith(input);
+  await expect(service.book(input)).rejects.toThrow("shortage");
+});
