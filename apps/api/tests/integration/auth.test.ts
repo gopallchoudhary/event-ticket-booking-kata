@@ -554,3 +554,40 @@ it(
     }),
   15000,
 );
+it.each([true, false])(
+  "serializes logout and refresh, refresh first %s",
+  (first) =>
+    signed(async (api, db, user, a, b) => {
+      const pending: Promise<request.Response>[] = [];
+      try {
+        await transaction(async (c) => {
+          await c.query(
+            'SELECT id FROM sessions WHERE "refreshTokenHash"=$1 FOR UPDATE',
+            [hashOf(a)],
+          );
+          for (const call of first ? [refresh, logout] : [logout, refresh]) {
+            pending.push(call(api, a).then((r) => r));
+            await waitForBlocked(c, pending.length);
+          }
+        });
+        const results = await Promise.all(pending);
+        expect(results.map((r) => r.status)).toEqual(
+          first ? [200, 204] : [204, 401],
+        );
+        if (first) {
+          const late = jar(results[0]!);
+          expect((await me(api, late)).status).toBe(401);
+          expect((await refresh(api, late)).status).toBe(401);
+        }
+        expect((await me(api, a)).status).toBe(401);
+        const fresh = await refresh(api, b);
+        const stale = await logout(api, refreshOnly(b));
+        expect(stale.status).toBe(401);
+        expect(jar(stale)).toBe("");
+        expect((await me(api, jar(fresh))).status).toBe(200);
+      } finally {
+        await Promise.allSettled(pending);
+      }
+    }),
+  15000,
+);
