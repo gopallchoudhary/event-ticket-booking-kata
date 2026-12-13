@@ -14,7 +14,7 @@ For each missing behavior within each task, write one focused test, run it and c
 
 ## 2. Browser and error boundaries (AUTH-05, AUTH-10, AUTH-11)
 
-- [ ] 2.1 Test exact-origin credentialed preflight in Supertest. Verify status, allowed headers, Vary and absence of grants for unrelated origins.
+- [x] 2.1 Test exact-origin credentialed preflight in Supertest. Verify status, allowed headers, Vary and absence of grants for unrelated origins.
 - [ ] 2.2 Drive Origin and custom header checks separately on a test-owned router. Assert rejected writes cannot dispatch, set cookies or modify state. Verify no-store and the safe error envelope.
 - [ ] 2.3 Drive JSON media requirements for credential submissions. Check unsupported media, malformed JSON and existing HTTP-03 fallback behavior. Document required headers, preflight and error codes in OpenAPI and README.
 

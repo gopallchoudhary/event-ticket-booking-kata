@@ -1,3 +1,4 @@
+import cors from "cors";
 import { apiError } from "./errors";
 import { type Availability, AvailabilityService } from "@repo/services";
 import { OperationsController } from "./operations-controller";
@@ -5,22 +6,30 @@ import express, { type Express } from "express";
 
 export function createApp(
   availability: Availability = new AvailabilityService(),
-  _auth?: { origin: string; secret: string },
+  auth?: { origin: string; secret: string },
 ): Express {
   const app = express();
+  if (auth)
+    app.use(
+      "/api/auth",
+      cors({
+        origin: (origin, allow) => allow(null, origin === auth.origin),
+        credentials: true,
+        methods: ["GET", "POST"],
+        allowedHeaders: ["Content-Type", "X-CSRF-Protection"],
+      }),
+    );
   app.use("/api", express.json());
   const controller = new OperationsController(availability);
   app.get("/api/ready", controller.ready);
   app.get("/api/health", controller.health);
   const unavailable: express.RequestHandler = (_req, res) => {
-    res
-      .status(503)
-      .json({
-        error: {
-          code: "AUTH_UNAVAILABLE",
-          message: "Authentication unavailable.",
-        },
-      });
+    res.status(503).json({
+      error: {
+        code: "AUTH_UNAVAILABLE",
+        message: "Authentication unavailable.",
+      },
+    });
   };
   app.post(
     ["register", "login", "refresh", "logout"].map(
