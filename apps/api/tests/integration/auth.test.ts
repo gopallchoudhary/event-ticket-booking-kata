@@ -392,7 +392,7 @@ const refresh = (api: ReturnType<typeof appFor>, cookie: string) =>
   post(api, "refresh").set("Cookie", cookie);
 const refreshOnly = (cookie: string) => cookie.split("; ")[1]!;
 it(
-  "rotates once without extending expiry or overwriting winner cookies",
+  "rotates once without extending expiry and revokes the session on replay",
   () =>
     signed(async (api, db, user, a, b) => {
       const getRows = () =>
@@ -414,14 +414,21 @@ it(
           (r, i) => r.refreshTokenHash !== before[i]?.refreshTokenHash,
         ),
       ).toHaveLength(1);
-      for (const bad of [a, "", "refresh_token=bad"]) {
+      for (const bad of ["", "refresh_token=bad"]) {
         const failure = await refresh(api, bad);
         expect(failure.status).toBe(401);
         expect(failure.body.error.code).toBe("INVALID_REFRESH");
         expect(jar(failure)).toBe("");
       }
       expect((await me(api, jar(result))).status).toBe(200);
-      expect((await refresh(api, jar(result))).status).toBe(200);
+      const second = await refresh(api, jar(result));
+      expect(second.status).toBe(200);
+      const replay = await refresh(api, a);
+      expect(replay.status).toBe(401);
+      expect(replay.body.error.code).toBe("INVALID_REFRESH");
+      expect(jar(replay)).toBe("");
+      expect((await me(api, jar(second))).status).toBe(401);
+      expect((await refresh(api, jar(second))).status).toBe(401);
       expect((await me(api, b)).status).toBe(200);
     }),
   15000,
@@ -430,9 +437,9 @@ import { digest } from "../../src/modules/auth/auth.tokens";
 const hashOf = (cookie: string) =>
   digest(refreshOnly(cookie).slice("refresh_token=".length));
 it(
-  "observes a single refresh winner under contention",
+  "revokes the compromised session when uncoordinated refreshes contend",
   () =>
-    signed(async (api, db, user, a) => {
+    signed(async (api, db, user, a, b) => {
       const pending: Promise<request.Response>[] = [];
       try {
         await transaction(async (c) => {
@@ -450,10 +457,16 @@ it(
         expect(jar(results.find((r) => r.status === 401)!)).toBe("");
         expect(
           await db.session.count({
-            where: { userId: user, refreshTokenHash: hashOf(winner) },
+            where: {
+              userId: user,
+              refreshTokenHash: hashOf(winner),
+              revokedAt: { not: null },
+            },
           }),
         ).toBe(1);
-        expect((await refresh(api, winner)).status).toBe(200);
+        expect((await refresh(api, winner)).status).toBe(401);
+        expect((await me(api, winner)).status).toBe(401);
+        expect((await me(api, b)).status).toBe(200);
       } finally {
         await Promise.allSettled(pending);
       }

@@ -29,6 +29,7 @@ paths:
     post:
       security: [{ Refresh: [] }]
       summary: Rotate once within the fixed seven-day session
+      description: Replaces the current refresh credential and records the retired digest; replaying any retired credential revokes that session immediately and returns 401 INVALID_REFRESH.
       parameters:
         - { in: header, name: Origin, required: true, schema: { type: string } }
         - {

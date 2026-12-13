@@ -156,7 +156,7 @@ For a local administrator start and migrate the development database. In a priva
 
 ### Refresh and logout
 
-POST /api/auth/refresh with the current refresh cookie to replace both credentials and receive the public profile. The original seven-day deadline stays fixed. Only one simultaneous rotation succeeds. A stale, missing, revoked or expired refresh token returns 401 INVALID_REFRESH without changing cookies. If a committed replacement is lost, sign in again.
+POST /api/auth/refresh with the current refresh cookie to replace both credentials and receive the public profile. The original seven-day deadline stays fixed. Replaying any retired refresh credential revokes that session immediately (leaving other devices intact) and returns 401 INVALID_REFRESH without changing cookies, rendering both the replayed token and any active replacement unusable. If a committed replacement is lost, sign in again.
 
 POST /api/auth/logout revokes the current session and clears both cookie paths with 204. A valid access token takes priority. With absent or expired access the current refresh token identifies the session. Invalid proof returns 401 UNAUTHENTICATED. Session checks after revocation immediately reject even an unexpired JWT. Other devices remain signed in.
 
