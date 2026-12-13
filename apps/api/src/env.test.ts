@@ -31,3 +31,19 @@ it.each([
 ])("rejects non-decimal port %j", (PORT) => {
   expect(() => createEnv({ PORT })).toThrow();
 });
+
+it.each([
+  [undefined, 8000],
+  ["1", 1],
+  ["00080", 80],
+  ["65535", 65535],
+] as const)("resolves %j to port %i", (PORT, expected) => {
+  expect(createEnv({ PORT }).PORT).toBe(expected);
+});
+
+it.each(["0", "000", "999999999999999999999"])(
+  "rejects out-of-range port %s",
+  (PORT) => {
+    expect(() => createEnv({ PORT })).toThrow();
+  },
+);

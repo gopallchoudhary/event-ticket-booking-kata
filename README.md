@@ -16,6 +16,8 @@ The API listens on port 8000 by default. Its empty router currently returns 404.
 
 ## Workspace
 
+The API accepts `PORT` as ASCII digits from 1 through 65535. Leading zeros are allowed (`00080` means 80). Omit it for 8000. Empty, signed, padded, hexadecimal and exponent values fail validation.
+
 - `apps/api` hosts HTTP routing, middleware and dependency wiring. `apps/web` contains the browser client.
 - `packages/contracts` is for browser-safe DTOs and schemas. `packages/services` owns use cases and repository interfaces.
 - `packages/repositories` will implement the interfaces with Prisma. `packages/db` will own the client, schema, migrations and seeds. These four packages currently contain manifests only.

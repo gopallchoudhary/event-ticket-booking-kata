@@ -14,7 +14,7 @@ Inspect status, staged and unstaged diffs before every commit. Use scoped Conven
 
 - [x] 2.1 Test a fresh factory import with an invalid ambient port. Prove eager validation causes the failure, move the runtime call to the API entry point and verify import succeeds without file access or startup. Restore all temporary environment and module state.
 - [x] 2.2 Start with an accepted exponent such as `8e3`. Enforce the full decimal string rule before conversion. Verify rejection of hexadecimal, signs, fractions, padded or blank values, non-ASCII digits and trailing text with focused tests.
-- [ ] 2.3 Add regression cases for missing input, both inclusive bounds, leading zeros, all zeros and overflow. Run the unit suite and check the README port examples agree with the numeric results and failure cases.
+- [x] 2.3 Add regression cases for missing input, both inclusive bounds, leading zeros, all zeros and overflow. Run the unit suite and check the README port examples agree with the numeric results and failure cases.
 
 ## 3. Runtime mode and safe results (ENV-02, ENV-03, ENV-06)
 
