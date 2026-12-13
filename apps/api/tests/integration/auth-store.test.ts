@@ -39,3 +39,52 @@ it("maps only normalized email conflicts and preserves the first profile", async
     await db.$disconnect();
   }
 });
+import { account, withAccount } from "./auth-fixture";
+import { transaction, addUser } from "./fixtures";
+it("removes only generated users and sessions after failed checks", async () => {
+  const sentinel = id();
+  await transaction((c) => addUser(c, sentinel), true);
+  const data = account();
+  try {
+    await expect(
+      withAccount(data, async (db) => {
+        await db.$transaction(async (tx) => {
+          checkIdentity(
+            "test",
+            (await tx.$queryRawUnsafe<Identity[]>(identitySql))[0]!,
+          );
+          await tx.user.create({
+            data: {
+              email: data.email,
+              name: data.name,
+              passwordHash: "marker",
+              sessions: {
+                create: { refreshTokenHash: id(), expiresAt: new Date() },
+              },
+            },
+          });
+        });
+        throw Error("simulated failure");
+      }),
+    ).rejects.toThrow("simulated failure");
+    await transaction(async (c) => {
+      expect(
+        (
+          await c.query("SELECT id FROM users WHERE email=ANY($1)", [
+            [sentinel, data.email],
+          ])
+        ).rows,
+      ).toEqual([{ id: sentinel }]);
+    });
+  } finally {
+    await transaction(async (c) => {
+      await c.query(
+        'DELETE FROM sessions WHERE "userId" IN (SELECT id FROM users WHERE email=$1)',
+        [data.email],
+      );
+      await c.query("DELETE FROM users WHERE email=ANY($1)", [
+        [data.email, sentinel],
+      ]);
+    }, true);
+  }
+});
