@@ -136,3 +136,76 @@ it("confirms bookings for USER and ADMIN owners", () =>
     await inventory(db, input.eventId, 0, 2);
     await api.get("/api/events/" + input.eventId).expect(200);
   }));
+
+import { transaction } from "./fixtures";
+import { waitForBlocked } from "./auth-fixture";
+it(
+  "replays one committed HTTP booking and translates domain failures",
+  () =>
+    trial(async ({ db, input, other }) => {
+      const api = request(createApp(undefined, auth, db));
+      const headers = {
+        ...proof,
+        Cookie: await cookie(db, input.userId),
+        "Idempotency-Key": "private-key",
+      };
+      const post = (
+        event: string = input.eventId,
+        tickets = 4,
+        key = "private-key",
+      ) =>
+        api
+          .post(url(event))
+          .set({ ...headers, "Idempotency-Key": key })
+          .send({ tickets });
+      await post(id()).expect(failure(404, "EVENT_NOT_FOUND"));
+      await db.event.update({
+        where: { id: other },
+        data: { dateTime: new Date(0) },
+      });
+      await post(other).expect(failure(409, "EVENT_ALREADY_STARTED"));
+      let pair: Promise<request.Response[]> | undefined;
+      await transaction(async (c) => {
+        await c.query("SELECT id FROM events WHERE id=$1 FOR UPDATE", [
+          input.eventId,
+        ]);
+        pair = Promise.all([post(), post()]);
+        await waitForBlocked(c, 2);
+      });
+      const responses = await pair;
+      expect(responses?.map((r) => r.status).sort()).toEqual([200, 201]);
+      const replay = await post().expect(200);
+      for (const res of responses ?? []) expect(res.body).toEqual(replay.body);
+      await post(input.eventId, 1).expect(failure(409, "IDEMPOTENCY_CONFLICT"));
+      await post(other).expect(failure(409, "IDEMPOTENCY_CONFLICT"));
+      await post(input.eventId, 1, id()).expect(
+        failure(409, "INSUFFICIENT_SEATS"),
+      );
+      await db.session.updateMany({
+        where: { userId: input.userId },
+        data: { revokedAt: new Date() },
+      });
+      await post().expect(failure(401, "UNAUTHENTICATED"));
+      await inventory(db, input.eventId, 0, 1);
+    }),
+  15000,
+);
+import express from "express";
+import { errorMiddleware } from "../../src/middlewares/error.middleware";
+import { noStoreAuthHeaders } from "../../src/middlewares/csrf.middleware";
+import { BookingFailure } from "@repo/services";
+it("sanitizes booking failures at the HTTP boundary", async () => {
+  const app = express();
+  app.post("/api/events/:id/book", noStoreAuthHeaders, (req) => {
+    throw req.params.id === "timeout"
+      ? new BookingFailure("EVENTS_UNAVAILABLE")
+      : Error("private-key");
+  });
+  app.use(errorMiddleware);
+  await request(app)
+    .post(url("timeout"))
+    .expect(failure(503, "EVENTS_UNAVAILABLE"));
+  await request(app)
+    .post(url("unexpected"))
+    .expect(failure(500, "INTERNAL_ERROR"));
+});
