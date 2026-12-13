@@ -61,3 +61,13 @@ export async function addUser(c: Connection, user = id()) {
   );
   return user;
 }
+export async function cleanup(c: Connection, run: string) {
+  await verify(c);
+}
+export async function withFixture(run: string, work: () => Promise<void>) {
+  try {
+    await work();
+  } finally {
+    await transaction((c) => cleanup(c, run), true);
+  }
+}
