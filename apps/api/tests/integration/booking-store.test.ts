@@ -313,3 +313,30 @@ it.each([true, false])("captures one price with booking first %s", (first) =>
     },
   ),
 );
+
+it.each([true, false])("preserves added seats with booking first %s", (first) =>
+  raceAdmin(
+    first,
+    (events, id) => events.addSeats(id, 3),
+    async (result, { db, input }) => {
+      expect(result).not.toBeInstanceOf(Error);
+      await inventory(db, input.eventId, 5, 1);
+    },
+  ),
+);
+it.each([true, false])("coordinates deletion with booking first %s", (first) =>
+  raceAdmin(
+    first,
+    (events, id) => events.softDelete(id),
+    async (result, { db, input }) => {
+      expect(result).toMatchObject({
+        code: first ? "EVENT_HAS_CONFIRMED_BOOKINGS" : "EVENT_NOT_FOUND",
+      });
+      expect(
+        (await db.event.findUniqueOrThrow({ where: { id: input.eventId } }))
+          .deletedAt === null,
+      ).toBe(first);
+      await inventory(db, input.eventId, first ? 2 : 4, first ? 1 : 0);
+    },
+  ),
+);
