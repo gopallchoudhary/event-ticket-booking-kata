@@ -6,8 +6,12 @@ import {
   type EventCategory,
   type EventDto,
 } from "@repo/contracts";
-import { AxiosError, type AxiosInstance } from "axios";
-import { z } from "zod";
+import type { AxiosInstance } from "axios";
+import {
+  getApiErrorMessage,
+  parseApiError,
+  type ParsedApiError,
+} from "../../lib/api-error";
 
 export type EventFilterInput = {
   q?: string;
@@ -26,18 +30,7 @@ export type EventsApi = {
   getById: (id: string) => Promise<EventDto>;
 };
 
-export type ParsedApiError = {
-  status?: number;
-  code?: string;
-  message?: string;
-};
-
-const apiErrorPayload = z.object({
-  error: z.object({
-    code: z.string(),
-    message: z.string().min(1),
-  }),
-});
+export type { ParsedApiError };
 
 function nonBlank(value: string | undefined): string | undefined {
   if (!value) return undefined;
@@ -88,28 +81,18 @@ export function serializeEventFilterParams(
 
 /** Extracts status, code, and safe message from a backend API error response. */
 export function parseEventsApiError(error: unknown): ParsedApiError {
-  if (!(error instanceof AxiosError)) return {};
-  const status = error.response?.status;
-  const parsed = apiErrorPayload.safeParse(error.response?.data);
-  if (!parsed.success) {
-    return { status };
-  }
-  return {
-    status,
-    code: parsed.data.error.code,
-    message: parsed.data.error.message,
-  };
+  return parseApiError(error);
 }
 
 /** Identifies missing or soft-deleted event responses cleanly. */
 export function isEventNotFoundError(error: unknown): boolean {
-  const parsed = parseEventsApiError(error);
+  const parsed = parseApiError(error);
   return parsed.status === 404 || parsed.code === "EVENT_NOT_FOUND";
 }
 
 /** Resolves a user-safe error message without exposing internal diagnostics. */
 export function getEventErrorMessage(error: unknown, fallback: string): string {
-  return parseEventsApiError(error).message ?? fallback;
+  return getApiErrorMessage(error, fallback);
 }
 
 /** Constructs the typed events API client over the shared credentialed Axios instance. */

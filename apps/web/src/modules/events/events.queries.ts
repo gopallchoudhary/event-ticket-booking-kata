@@ -1,5 +1,6 @@
 import type { EventDto } from "@repo/contracts";
 import { useQuery } from "@tanstack/react-query";
+import { eventKeys as sharedEventKeys } from "../../lib/query-keys";
 import {
   type EventFilterInput,
   type EventsApi,
@@ -8,17 +9,17 @@ import {
 } from "./events.api";
 
 export const eventKeys = {
-  all: ["events"] as const,
+  all: sharedEventKeys.all,
   list: (filter: EventFilterInput = {}) =>
-    ["events", "list", serializeEventFilterParams(filter)] as const,
-  detail: (id: string) => ["events", "detail", id] as const,
+    sharedEventKeys.listParams(serializeEventFilterParams(filter)),
+  detail: sharedEventKeys.detail,
 };
 
 /** Queries active or filtered events with deterministic contract-validated keys. */
 export function useEventsQuery(api: EventsApi, filter: EventFilterInput = {}) {
   const params = serializeEventFilterParams(filter);
   return useQuery<EventDto[]>({
-    queryKey: ["events", "list", params] as const,
+    queryKey: sharedEventKeys.listParams(params),
     queryFn: () => api.list(filter),
     staleTime: 30_000,
     retry: false,
