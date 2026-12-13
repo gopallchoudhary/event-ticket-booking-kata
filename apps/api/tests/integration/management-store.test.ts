@@ -35,3 +35,43 @@ it("reads only owner rows in descending time and UUID order without inventory lo
     );
     await inventory(db, input.eventId, 0, 4);
   }));
+
+it("retains historical amounts and deleted event summaries", () =>
+  trial(async ({ input, db, book, events }) => {
+    const service = new BookingManagement(new PrismaManagement(db));
+    const { booking } = await book({ tickets: 4 });
+    const dateTime = new Date(Date.now() + 3600000);
+    await events.update(input.eventId, {
+      name: "Revised",
+      venue: "New",
+      dateTime,
+      ticketPrice: "55.00",
+    });
+    const event = {
+      name: "Revised",
+      venue: "New",
+      dateTime: dateTime.toISOString(),
+    };
+    expect(await service.history(input.userId)).toMatchObject([
+      { ...booking, event, canCancel: true },
+    ]);
+    await transaction(async (c) => {
+      await c.query(
+        `UPDATE bookings SET status='CANCELLED',"cancelledAt"=now() WHERE id=$1`,
+        [booking.id],
+      );
+      await c.query('UPDATE events SET "seatsAvailable"=4 WHERE id=$1', [
+        input.eventId,
+      ]);
+    }, true);
+    await events.softDelete(input.eventId);
+    expect(await service.history(input.userId)).toMatchObject([
+      {
+        ...booking,
+        event,
+        status: "CANCELLED",
+        cancelledAt: expect.any(String),
+        canCancel: false,
+      },
+    ]);
+  }));

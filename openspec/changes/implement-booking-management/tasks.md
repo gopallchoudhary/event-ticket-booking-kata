@@ -10,7 +10,7 @@ Use Vitest in the owning workspace's `tests/unit/` and fake repository ports for
 - [x] 1.2 MGMT-03 — Drive the pure eligibility rule in `packages/services/tests/unit/` at one millisecond before start, equality and after. Verify cancelled and deleted cases are false, a sold-out future booking is eligible and a revised start replaces the previous cutoff.
 - [x] 1.3 MGMT-01/02/03 — Define the focused history port and service interface. Test the service class with a fake. Verify only the authenticated owner is requested, all rows share one decision time, public fields preserve history and a storage failure cannot become an empty list.
 - [x] 1.4 MGMT-02 — Drive the concrete owner-filtered history query against PostgreSQL. Verify empty results, interleaved owners, both statuses, past events and tied bookedAt values ordered by descending UUID. Check no writes and no wait on a competing inventory row lock.
-- [ ] 1.5 MGMT-02/03 — Reprice, rename, move and reschedule an event after a real booking. Verify the revised summary and eligibility, original amounts and timestamps. Check cancelled history survives soft deletion. Document the response schema and example in `docs/openapi.yaml`.
+- [x] 1.5 MGMT-02/03 — Reprice, rename, move and reschedule an event after a real booking. Verify the revised summary and eligibility, original amounts and timestamps. Check cancelled history survives soft deletion. Document the response schema and example in `docs/openapi.yaml`.
 
 ## 2. Private history endpoint
 

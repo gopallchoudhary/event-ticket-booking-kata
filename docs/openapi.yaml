@@ -479,6 +479,63 @@ components:
     Access: { type: apiKey, in: cookie, name: access_token }
     Refresh: { type: apiKey, in: cookie, name: refresh_token }
   schemas:
+    BookingHistory:
+      type: object
+      additionalProperties: false
+      required: [bookings]
+      properties:
+        bookings:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [
+                id,
+                userId,
+                eventId,
+                tickets,
+                ticketUnitPrice,
+                totalPrice,
+                status,
+                bookedAt,
+                cancelledAt,
+                event,
+                canCancel,
+              ]
+            properties:
+              id: { type: string, format: uuid }
+              userId: { type: string, format: uuid }
+              eventId: { type: string, format: uuid }
+              tickets:
+                { $ref: "#/components/schemas/Booking/properties/tickets" }
+              ticketUnitPrice:
+                {
+                  $ref: "#/components/schemas/Booking/properties/ticketUnitPrice",
+                }
+              totalPrice:
+                { $ref: "#/components/schemas/Booking/properties/totalPrice" }
+              status: { $ref: "#/components/schemas/Booking/properties/status" }
+              bookedAt: { type: string, format: date-time }
+              cancelledAt:
+                { $ref: "#/components/schemas/Booking/properties/cancelledAt" }
+              canCancel:
+                {
+                  type: boolean,
+                  description: Eligibility when history was read.,
+                }
+              event:
+                type: object
+                additionalProperties: false
+                required: [id, eventCode, name, venue, category, dateTime]
+                properties:
+                  id: { type: string, format: uuid }
+                  eventCode: { type: string }
+                  name: { type: string }
+                  venue: { type: string }
+                  category: { $ref: "#/components/schemas/EventCategory" }
+                  dateTime: { type: string, format: date-time }
+      example: { bookings: [] }
     BookingInput:
       type: object
       additionalProperties: false
