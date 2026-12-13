@@ -38,7 +38,7 @@ it.each(["PORT", "NODE_ENV", "file"])(
       });
     else vi.stubEnv(field, "private-marker");
     vi.stubEnv("SECRET", "secret-marker");
-    await import("./index");
+    await import("../../src/index");
     expect(express).not.toHaveBeenCalled();
     expect(http.createServer).not.toHaveBeenCalled();
     expect(listen).not.toHaveBeenCalled();
@@ -57,7 +57,7 @@ it("listens once on the selected numeric port and announces readiness after bind
   listen.mockImplementationOnce((_port: number, ready: () => void) => {
     onListening = ready;
   });
-  await import("./index");
+  await import("../../src/index");
   expect(readFileSync).toHaveBeenCalledBefore(vi.mocked(express));
   expect(express).toHaveBeenCalledTimes(1);
   expect(http.createServer).toHaveBeenCalledTimes(1);

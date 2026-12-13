@@ -1,7 +1,10 @@
 import { globSync } from "node:fs";
 import { defineConfig } from "vitest/config";
 
-const unitPattern = "{apps/api,packages/*}/src/**/*.test.ts";
+const unitPatterns = [
+  "apps/api/tests/unit/**/*.test.ts",
+  "packages/*/src/**/*.test.ts",
+];
 
 export default defineConfig({
   test: {
@@ -10,7 +13,7 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: [unitPattern],
+          include: unitPatterns,
         },
       },
       {
@@ -37,7 +40,7 @@ export default defineConfig({
       exclude: ["**/*.test.ts", "**/*.d.ts"],
       reportsDirectory: "coverage/unit",
       // Vitest otherwise publishes a zero-coverage report even when discovery fails.
-      reporter: globSync(unitPattern).length
+      reporter: globSync(unitPatterns).length
         ? ["text", "json-summary", "html"]
         : [],
     },

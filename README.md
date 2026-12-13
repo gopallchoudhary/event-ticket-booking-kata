@@ -49,7 +49,7 @@ Run from the root. Each explicit command exits unsuccessfully if no tests match 
 
 | Command                 | Discovery and prerequisites                                                                                                                                                         |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm test:unit`        | Colocated `src/**/*.test.ts` in the API and shared packages. No database or network required.                                                                                       |
+| `pnpm test:unit`        | `apps/api/tests/unit/**/*.test.ts` and `packages/*/src/**/*.test.ts`. No database or network required.                                                                              |
 | `pnpm test:integration` | `tests/integration/**/*.test.ts` in the API and repositories. Persistence tests require the isolated test database and future migrations.                                           |
 | `pnpm test:component`   | `apps/web/src/**/*.test.ts(x)` with React Testing Library and jsdom                                                                                                                 |
 | `pnpm test:e2e`         | Playwright tests under `e2e/`. Install Chromium with `pnpm exec playwright install chromium --only-shell`. Future application journeys require both apps running against test data. |
