@@ -20,7 +20,7 @@ Inspect status, staged and unstaged diffs before every commit. Use scoped Conven
 
 - [x] 3.1 Test preservation of an explicit mode and validate the three exact allowed strings. Verify rejection of blank, padded, mixed-case and unknown values. Drive the missing-mode default separately and confirm it resolves to development even when the test process uses test mode.
 - [x] 3.2 Check independent calls with conflicting ambient settings, frozen input objects and unrelated synthetic credentials. Repeat after a failed call. Verify the output contains exactly `NODE_ENV` and numeric `PORT`, and that inputs and process settings remain unchanged.
-- [ ] 3.3 Verify configuration errors identify each invalid field without echoing sentinel values. Use safe fixed diagnostics for validation failures. Run the focused tests and document the accepted mode names and default.
+- [x] 3.3 Verify configuration errors identify each invalid field without echoing sentinel values. Use safe fixed diagnostics for validation failures. Run the focused tests and document the accepted mode names and default.
 
 ## 4. Select API settings at launch (ENV-04, ENV-05)
 

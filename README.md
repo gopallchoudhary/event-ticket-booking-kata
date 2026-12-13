@@ -14,9 +14,13 @@ pnpm dev
 
 The API listens on port 8000 by default. Its empty router currently returns 404. Open the URL printed by Vite (normally http://localhost:5173). Stop both processes with Ctrl+C. To run them separately, use `pnpm --filter api dev` and `pnpm --filter web dev` in separate terminals.
 
-## Workspace
+## API settings
+
+Set `NODE_ENV` in the launching process to exactly `development`, `test` or `production`. An absent mode defaults to development. Blank or unsupported modes fail validation.
 
 The API accepts `PORT` as ASCII digits from 1 through 65535. Leading zeros are allowed (`00080` means 80). Omit it for 8000. Empty, signed, padded, hexadecimal and exponent values fail validation.
+
+## Workspace
 
 - `apps/api` hosts HTTP routing, middleware and dependency wiring. `apps/web` contains the browser client.
 - `packages/contracts` is for browser-safe DTOs and schemas. `packages/services` owns use cases and repository interfaces.
