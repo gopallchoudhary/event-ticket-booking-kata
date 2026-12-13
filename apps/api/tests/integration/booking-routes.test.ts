@@ -209,3 +209,26 @@ it("sanitizes booking failures at the HTTP boundary", async () => {
     .post(url("unexpected"))
     .expect(failure(500, "INTERNAL_ERROR"));
 });
+
+const mine = "/api/bookings/me";
+it("guards private history and supports credentialed browser requests", () =>
+  trial(async ({ db, input }) => {
+    const api = request(createApp(undefined, auth, db));
+    const preflight = await api
+      .options(mine)
+      .set({ Origin: auth.origin, "Access-Control-Request-Method": "GET" })
+      .expect(204);
+    expect(preflight.headers["access-control-allow-origin"]).toBe(auth.origin);
+    expect(preflight.headers["access-control-allow-credentials"]).toBe("true");
+    for (const value of [
+      "",
+      "access_token=forged",
+      "refresh_token=alone",
+      await cookie(db, input.userId, "expired"),
+      await cookie(db, input.userId, "revoked"),
+    ])
+      await api
+        .get(mine)
+        .set("Cookie", value)
+        .expect(failure(401, "UNAUTHENTICATED"));
+  }));
