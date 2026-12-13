@@ -58,3 +58,48 @@ it("limits booking responses to valid public snapshots", () => {
       false,
     );
 });
+
+it("accepts only strict matching history entries", () => {
+  const bookedAt = "2030-01-01T00:00:00.000Z";
+  const row = {
+    id,
+    userId: id,
+    eventId: id,
+    tickets: 1,
+    ticketUnitPrice: "1.20",
+    totalPrice: "1.20",
+    status: "CONFIRMED",
+    bookedAt,
+    cancelledAt: null,
+    canCancel: true,
+    event: {
+      id,
+      eventCode: "E",
+      name: "Concert",
+      venue: "Hall",
+      category: "CONCERT",
+      dateTime: bookedAt,
+    },
+  };
+  for (const bookings of [
+    [],
+    [
+      row,
+      { ...row, status: "CANCELLED", cancelledAt: bookedAt, canCancel: false },
+    ],
+  ])
+    expect(api.bookingHistory.parse({ bookings })).toEqual({ bookings });
+  for (const change of [
+    { idempotencyKey: "private" },
+    { event: { ...row.event, deletedAt: null } },
+    { eventId: "fc93a24b-e53b-47b3-8272-176cfc8d790e" },
+    { totalPrice: "1.2" },
+    { cancelledAt: bookedAt },
+    { canCancel: undefined },
+    { bookedAt: "yesterday" },
+  ])
+    expect(
+      api.bookingHistory.safeParse({ bookings: [{ ...row, ...change }] })
+        .success,
+    ).toBe(false);
+});

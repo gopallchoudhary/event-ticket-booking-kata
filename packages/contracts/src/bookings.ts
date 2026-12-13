@@ -23,3 +23,5 @@ export const bookingDto = bookingBody
   })
   .refine((row) => (row.status === "CONFIRMED") === (row.cancelledAt === null));
 export type BookingDto = z.infer<typeof bookingDto>;
+
+export const bookingHistory = z.unknown();
