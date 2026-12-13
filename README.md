@@ -141,3 +141,5 @@ Users own sessions and bookings. Events retain booking history through restricti
 ## Authentication setup
 
 Keep both JWT_ACCESS_SECRET and WEB_ORIGIN unset to disable authentication while retaining public probes. Configure both together in the selected API file for local use, or in the production process. Generate a private 32-byte key as 64 hex digits with Node crypto.randomBytes(32).toString("hex"). Use a different key per environment. Set WEB_ORIGIN to the exact web origin such as http://localhost:5173, without a trailing slash. Production requires HTTPS. Keep these settings out of Vite. Blank, partial and invalid values stop startup.
+
+Send the configured Origin and `X-CSRF-Protection: 1` on every authentication POST. Send registration and login as application/json. Use credentialed requests from the configured site. OPTIONS preflight permits GET, POST and these headers. Missing browser proof returns 403 CSRF_REJECTED. Wrong media returns 415 UNSUPPORTED_MEDIA_TYPE.

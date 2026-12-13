@@ -1,6 +1,10 @@
 openapi: 3.0.3
 info:
   title: Ticket API operations
+  description: |
+    Auth POST requests require the configured Origin and X-CSRF-Protection set to 1.
+    Credentialed OPTIONS preflight permits GET, POST, Content-Type and X-CSRF-Protection for that origin.
+    Authentication responses use Cache-Control no-store.
   version: 1.0.0
 paths:
   /api/health:
@@ -61,7 +65,18 @@ components:
           required: [code, message]
           properties:
             code:
-              { type: string, enum: [INVALID_JSON, NOT_FOUND, INTERNAL_ERROR] }
+              {
+                type: string,
+                enum:
+                  [
+                    INVALID_JSON,
+                    NOT_FOUND,
+                    INTERNAL_ERROR,
+                    CSRF_REJECTED,
+                    UNSUPPORTED_MEDIA_TYPE,
+                    AUTH_UNAVAILABLE,
+                  ],
+              }
             message: { type: string, minLength: 1 }
   responses:
     InvalidJson:
