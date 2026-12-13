@@ -34,10 +34,20 @@ async function existing(
   if (row) return { kind: "existing", booking: snapshot(row) };
 }
 
+class DuplicateKey extends Error {}
+
 export class PrismaBookings implements BookingRepository {
   constructor(private readonly write: Write) {}
-  allocate(input: BookingCommand): Promise<BookingResult> {
-    return this.write((tx) => this.reserve(tx, input));
+  async allocate(input: BookingCommand): Promise<BookingResult> {
+    try {
+      return await this.write((tx) => this.reserve(tx, input));
+    } catch (error) {
+      if (!(error instanceof DuplicateKey)) throw error;
+      // The losing transaction must roll back its deduction before reading the winner.
+      const winner = await this.write((tx) => existing(tx, input));
+      if (!winner) throw Error("Missing key owner");
+      return winner;
+    }
   }
   private async reserve(tx: Tx, input: BookingCommand): Promise<BookingResult> {
     const { eventId, userId, tickets, key } = input;
@@ -71,8 +81,9 @@ FROM instant LEFT JOIN events e ON e.id=${eventId}::uuid LEFT JOIN allocated ON 
     const [row] = await tx.$queryRaw<Stored[]>`
 INSERT INTO bookings ("userId","eventId",tickets,"ticketUnitPrice","totalPrice",status,"idempotencyKey","bookedAt")
 VALUES (${userId}::uuid,${eventId}::uuid,${tickets}::integer,${decision.price}::numeric,${total}::numeric,'CONFIRMED',${key},${decision.at}::timestamptz)
+ON CONFLICT ("userId","idempotencyKey") DO NOTHING
 RETURNING id,"userId","eventId",tickets,"ticketUnitPrice"::text,"totalPrice"::text,status::text,"bookedAt","cancelledAt"`;
-    if (!row) throw Error("Missing booking");
+    if (!row) throw new DuplicateKey();
     return { kind: "created", booking: snapshot(row) };
   }
 }
