@@ -6,10 +6,11 @@ const { readFileSync, listen } = vi.hoisted(() => ({
   readFileSync: vi.fn(),
   listen: vi.fn(),
 }));
+vi.mock("@repo/db", () => ({ createClient: vi.fn() }));
 vi.mock("node:fs", () => ({ readFileSync }));
 vi.mock("express", async (original) => {
-  const module = await original<typeof import("express")>();
-  return { default: vi.fn(module.default) };
+  const module = await original<{ default: typeof express }>();
+  return { default: Object.assign(vi.fn(module.default), module.default) };
 });
 vi.mock("node:http", () => ({
   default: { createServer: vi.fn(() => ({ listen })) },

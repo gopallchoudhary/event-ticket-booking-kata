@@ -1,4 +1,5 @@
 generator client {
+  importFileExtension = "ts"
   provider = "prisma-client"
   output   = "../generated"
 }

@@ -1,11 +1,14 @@
+import { createClient } from "@repo/db";
+import { AvailabilityService } from "@repo/services";
+import { PrismaDatabaseProbe } from "@repo/repositories";
 import http from "node:http";
-import { loadEnv } from "./load-env";
+import { loadRuntime } from "./load-env";
 import { createApp } from "./server";
 
 function init() {
-  let env;
+  let runtime;
   try {
-    env = loadEnv(process.env);
+    runtime = loadRuntime(process.env);
   } catch (error) {
     console.error(
       error instanceof Error ? error.message : "Invalid API settings",
@@ -14,7 +17,22 @@ function init() {
     return;
   }
 
-  const server = http.createServer(createApp());
+  const { env, url } = runtime;
+  const client = url ? createClient(url) : undefined;
+  const service = new AvailabilityService(
+    client ? new PrismaDatabaseProbe(client) : undefined,
+  );
+  const server = http.createServer(createApp(service));
+  if (client) {
+    server.once("close", () => {
+      void client.$disconnect().catch(() => {
+        process.exitCode = 1;
+      });
+    });
+    const shutdown = () => server.close();
+    process.once("SIGINT", shutdown);
+    process.once("SIGTERM", shutdown);
+  }
   server.listen(env.PORT, () => {
     console.log(`http server is running on port ${env.PORT}`);
   });

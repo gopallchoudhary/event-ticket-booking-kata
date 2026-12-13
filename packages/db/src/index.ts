@@ -19,7 +19,7 @@ export async function inspectDatabase(url: string) {
   }
 }
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../generated/client";
+import { PrismaClient } from "../generated/client.ts";
 export function createClient(connectionString: string) {
   return new PrismaClient({
     adapter: new PrismaPg({

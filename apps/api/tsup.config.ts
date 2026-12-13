@@ -6,8 +6,8 @@ export default defineConfig({
   platform: "node",
   splitting: false,
   bundle: true,
-  // Bundle internal TypeScript packages into the API build.
-  noExternal: [/^@repo\//],
+  // Node 24 loads the database workspace directly so its driver resolves locally.
+  noExternal: [/^@repo\/(services|repositories)$/],
   outDir: "./dist",
   clean: true,
   env: { IS_SERVER_BUILD: "true" },
