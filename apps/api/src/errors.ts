@@ -1,3 +1,4 @@
+import { AuthFailure } from "@repo/services";
 import type { ErrorRequestHandler } from "express";
 export const apiError: ErrorRequestHandler = (
   error: unknown,
@@ -13,6 +14,14 @@ export const apiError: ErrorRequestHandler = (
     response
       .status(400)
       .json({ error: { code: "INVALID_JSON", message: "Malformed JSON." } });
+    return;
+  }
+  if (error instanceof AuthFailure && error.code === "EMAIL_TAKEN") {
+    response
+      .status(409)
+      .json({
+        error: { code: error.code, message: "Email already registered." },
+      });
     return;
   }
   if (response.headersSent) {

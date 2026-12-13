@@ -1,3 +1,7 @@
+import { Authentication } from "@repo/services";
+import { PrismaUsers } from "@repo/repositories";
+import { AuthController } from "./auth";
+import { passwords } from "./passwords";
 import type { DatabaseClient } from "@repo/db";
 import cors from "cors";
 import { apiError } from "./errors";
@@ -8,7 +12,7 @@ import express, { type Express } from "express";
 export function createApp(
   availability: Availability = new AvailabilityService(),
   auth?: { origin: string; secret: string },
-  _db?: DatabaseClient,
+  db?: DatabaseClient,
 ): Express {
   const app = express();
   app.use("/api/auth", (_req, res, next) => {
@@ -70,6 +74,16 @@ export function createApp(
       }
       next();
     },
+    (req, res, next) => (auth && db ? next() : unavailable(req, res, next)),
+  );
+  if (auth && db) {
+    const controller = new AuthController(
+      new Authentication(new PrismaUsers(db), passwords),
+    );
+    app.post("/api/auth/register", controller.register);
+  }
+  app.post(
+    ["/api/auth/login", "/api/auth/logout", "/api/auth/refresh"],
     unavailable,
   );
   app.get("/api/auth/me", unavailable);
