@@ -79,3 +79,9 @@ it("isolates calls and returns only validated settings", () => {
     vi.unstubAllEnvs();
   }
 });
+
+it.each(["NODE_ENV", "PORT"])("reports only the invalid field %s", (key) => {
+  expect(() =>
+    createEnv({ [key]: "private-marker", SECRET: "secret-marker" }),
+  ).toThrow(new Error("Invalid API setting: " + key));
+});
