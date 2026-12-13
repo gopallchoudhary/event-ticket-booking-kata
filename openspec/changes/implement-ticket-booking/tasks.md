@@ -22,7 +22,7 @@ Use Vitest under the owning workspace’s `tests/unit/`. Use `apps/api/tests/int
 
 ## 3. Durable retries and transaction recovery
 
-- [ ] 3.1 BOOK-05 — Drive stored lookup by user and exact key before eligibility. Verify final-seat replay after repricing or start, manually seeded cancelled history after deletion, independent owners, distinct keys and a rejected attempt retried after capacity increases. Check the invariant after each trial.
+- [x] 3.1 BOOK-05 — Drive stored lookup by user and exact key before eligibility. Verify final-seat replay after repricing or start, manually seeded cancelled history after deletion, independent owners, distinct keys and a rejected attempt retried after capacity increases. Check the invariant after each trial.
 - [ ] 3.2 BOOK-05/06 — Hold a winning same-event transaction open, observe the waiting duplicate, then commit. Drive the post-lock key recheck. Verify one allocation, one replay for identical demand and a conflict for changed quantity, even at zero availability.
 - [ ] 3.3 BOOK-05/06 — Force two independently eligible events to compete for the same owner/key. Observe an actual unique-key wait. Verify the losing transaction rolls back its decrement before reading the winner, yields a conflict and leaves both event aggregates correct. Cover the competing writer rolling back too.
 - [ ] 3.4 BOOK-07 — Drive bounded retry classification with isolated tests of known aborts, unrelated errors and ambiguous commit failures. Verify at most two attempts, same command, no automatic retry of timeouts and fresh eligibility checks. Document retry and recovery semantics in README.

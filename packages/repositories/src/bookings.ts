@@ -24,6 +24,16 @@ function snapshot(row: Stored): BookingRecord {
   };
 }
 
+async function existing(
+  tx: Tx,
+  { userId, key }: BookingCommand,
+): Promise<BookingResult | undefined> {
+  const [row] = await tx.$queryRaw<
+    Stored[]
+  >`SELECT id,"userId","eventId",tickets,"ticketUnitPrice"::text,"totalPrice"::text,status::text,"bookedAt","cancelledAt" FROM bookings WHERE "userId"=${userId}::uuid AND "idempotencyKey"=${key}`;
+  if (row) return { kind: "existing", booking: snapshot(row) };
+}
+
 export class PrismaBookings implements BookingRepository {
   constructor(private readonly write: Write) {}
   allocate(input: BookingCommand): Promise<BookingResult> {
@@ -31,6 +41,8 @@ export class PrismaBookings implements BookingRepository {
   }
   private async reserve(tx: Tx, input: BookingCommand): Promise<BookingResult> {
     const { eventId, userId, tickets, key } = input;
+    const prior = await existing(tx, input);
+    if (prior) return prior;
     // Sample time in a new statement only after the event lock is held.
     await tx.$queryRaw`SELECT id FROM events WHERE id=${eventId}::uuid FOR UPDATE`;
     const [decision] = await tx.$queryRaw<Decision[]>`
