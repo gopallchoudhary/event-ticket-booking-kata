@@ -54,7 +54,7 @@ export async function rejects(
     await c.query("ROLLBACK TO SAVEPOINT rejected");
   }
 }
-export async function addUser(c: Connection, user = id()) {
+export async function addUser(c: Connection, user: string = id()) {
   await c.query(
     'INSERT INTO users(id,name,email,"passwordHash") VALUES ($1,$2,$3,$4)',
     [user, "fixture", user, "marker"],
@@ -72,4 +72,14 @@ export async function withFixture(run: string, work: () => Promise<void>) {
   } finally {
     await transaction((c) => cleanup(c, run), true);
   }
+}
+export const eventSql =
+  'INSERT INTO events(id,"eventCode",name,venue,category,"dateTime","ticketPrice","totalSeats","seatsAvailable") VALUES($1,$2,$2,$2,$3,now(),19.99,3,3)';
+export async function addEvent(
+  c: Connection,
+  event: string = id(),
+  category = "OTHER",
+) {
+  await c.query(eventSql, [event, event, category]);
+  return event;
 }
