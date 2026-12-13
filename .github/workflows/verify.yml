@@ -42,3 +42,69 @@ jobs:
       - name: Report pending suites
         run: |
           echo "Pending hosted workflow step: Playwright browser E2E suite (run locally via pnpm test:e2e)." >> "$GITHUB_STEP_SUMMARY"
+
+  release-api:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ${{ vars.EC2_ARCH == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 35
+    concurrency:
+      group: eventbooking-production
+      cancel-in-progress: false
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check that this revision is still current
+        id: revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping superseded revision." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@v6
+        if: steps.revision.outputs.current == 'true'
+        with:
+          persist-credentials: false
+      - name: Publish the verified API image
+        if: steps.revision.outputs.current == 'true'
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          repo="$DOCKERHUB_USERNAME/eventbooking"
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+          trap 'docker logout' EXIT
+          docker buildx build --file apps/api/Dockerfile --tag "$repo:$GITHUB_SHA" \
+            --metadata-file "$RUNNER_TEMP/image.json" --push .
+          digest=$(jq -er '."containerimage.digest"' "$RUNNER_TEMP/image.json")
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          printf '%s@%s\n' "$repo" "$digest" > deploy/image
+      - name: Release by digest on EC2
+        if: steps.revision.outputs.current == 'true'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          key="$RUNNER_TEMP/deploy-key"
+          hosts="$RUNNER_TEMP/known_hosts"
+          trap 'rm -f "$key" "$hosts"' EXIT
+          printf '%s\n' "${SSH_KEY:?Missing SSH_KEY}" | tr -d '\r' > "$key"
+          printf '%s\n' "${SSH_KNOWN_HOSTS:?Missing verified host key}" > "$hosts"
+          release="release-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          tar -C deploy -cf - compose.yaml routes.yaml release.sh image | \
+            ssh -T -i "$key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 \
+              -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$hosts" \
+              "${SSH_USER:?}@${SSH_HOST:?}" \
+              "set -eu; umask 077; cd /home/ubuntu/eventbooking-api
+               mkdir '$release'
+               tar -xf - -C '$release'
+               bash '$release/release.sh'"
