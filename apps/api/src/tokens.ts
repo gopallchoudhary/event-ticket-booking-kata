@@ -1,11 +1,37 @@
+import { z } from "zod";
+const claims = z.object({
+  sub: z.uuid(),
+  sid: z.uuid(),
+  jti: z.uuid(),
+  purpose: z.literal("access"),
+  iss: z.literal("ticket-api"),
+  aud: z.literal("ticket-web"),
+  exp: z.number().int(),
+  iat: z.number().int(),
+});
 import jwt from "jsonwebtoken";
 import { randomBytes, randomUUID, createHash } from "node:crypto";
 export function digest(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 export class Tokens {
-  read(value: string, now: number) {
-    return null;
+  read(value: unknown, now = Math.floor(Date.now() / 1000)) {
+    if (typeof value !== "string") return null;
+    try {
+      const parsed = claims.safeParse(
+        jwt.verify(value, Buffer.from(this.secret, "hex"), {
+          algorithms: ["HS256"],
+          clockTimestamp: now,
+          issuer: "ticket-api",
+          audience: "ticket-web",
+        }),
+      );
+      if (!parsed.success) return null;
+      const { sub, sid, iat, exp } = parsed.data;
+      return iat <= now && exp <= iat + 900 ? { sub, sid } : null;
+    } catch {
+      return null;
+    }
   }
   constructor(
     private readonly secret: string,

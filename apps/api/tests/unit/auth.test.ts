@@ -65,7 +65,16 @@ it("pins JWT context and rejects exact expiry", () => {
       { iss: "other" },
       { aud: "bad" },
       { purpose: "x" },
-    ].map((p) => jwt.sign({ ...claims, ...p }, key)),
+    ].map((p) =>
+      jwt.sign(
+        Object.fromEntries(
+          Object.entries({ ...claims, ...p }).filter(
+            ([, v]) => v !== undefined,
+          ),
+        ),
+        key,
+      ),
+    ),
   ])
     expect(tokens.read(bad, now)).toBeNull();
   expect(tokens.read(pair.access, now + 900)).toBeNull();
