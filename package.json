@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "db:generate": "pnpm --filter @repo/db exec prisma generate",
+    "db:migrate:dev": "pnpm --filter api exec tsx scripts/migrate.ts development",
+    "db:migrate:test": "pnpm --filter api exec tsx scripts/migrate.ts test",
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint && eslint packages *.config.ts",

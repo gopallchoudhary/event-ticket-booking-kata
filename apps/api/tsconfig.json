@@ -1,7 +1,6 @@
 {
   "extends": "@repo/typescript-config/base.json",
   "compilerOptions": {
-    "rootDir": ".",
     "outDir": "./dist",
     "lib": ["ES2022"],
     "module": "ESNext",
@@ -14,5 +13,5 @@
     "declaration": false,
     "sourceMap": false
   },
-  "include": ["src", "tests"]
+  "include": ["src", "scripts", "tests"]
 }

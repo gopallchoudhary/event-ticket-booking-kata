@@ -11,6 +11,7 @@
     "*.config.ts",
     "packages/*/src/**/*.ts",
     "packages/*/tests/**/*.ts",
+    "apps/api/scripts/**/*.ts",
     "apps/api/tests/**/*.ts",
     "tests/**/*.ts"
   ]
