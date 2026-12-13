@@ -1,3 +1,4 @@
+import { BookingFailure } from "@repo/services";
 import type { ErrorRequestHandler } from "express";
 import {
   isMalformedJsonError,
@@ -7,6 +8,17 @@ import {
 } from "../common/errors/http.error";
 import { sendApiError } from "../common/utils/api-response";
 
+const bookingErrors: Record<BookingFailure["code"], [number, string]> = {
+  EVENT_NOT_FOUND: [404, "Event not found."],
+  EVENT_ALREADY_STARTED: [409, "This event has started."],
+  INSUFFICIENT_SEATS: [409, "Not enough seats available."],
+  IDEMPOTENCY_CONFLICT: [
+    409,
+    "Booking request conflicts with an earlier operation.",
+  ],
+  EVENTS_UNAVAILABLE: [503, "Booking unavailable."],
+};
+
 export const errorMiddleware: ErrorRequestHandler = (
   error: unknown,
   request,
@@ -15,6 +27,11 @@ export const errorMiddleware: ErrorRequestHandler = (
 ) => {
   if (isMalformedJsonError(error)) {
     sendApiError(response, 400, "INVALID_JSON", "Malformed JSON.");
+    return;
+  }
+  if (error instanceof BookingFailure) {
+    const [status, message] = bookingErrors[error.code];
+    sendApiError(response, status, error.code, message);
     return;
   }
   const authError = mapAuthFailure(error);

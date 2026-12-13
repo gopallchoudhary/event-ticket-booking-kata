@@ -44,7 +44,7 @@ Use a known blocking transaction or an explicit barrier. Observe the relevant Po
 - [x] 5.2 BOOK-01/07 — Drive route guards and unavailable branches in `booking-routes.test.ts`. Verify CSRF, missing/invalid/expired/revoked sessions including replays, omitted database or auth settings, safe error envelopes and no dispatch on rejection. Keep the four EVT-08 administration routes ADMIN-only.
 - [x] 5.3 BOOK-02 — Drive HTTP validation of UUID, body and raw header multiplicity. Verify 400 and 415 cases, malformed JSON, attempted owner injection, no-store headers and unchanged persisted state. Check errors omit keys, credentials and database details.
 - [x] 5.4 BOOK-01/03 — Wire the booking module, controller and service at the API composition root. Exercise real USER and ADMIN sessions through Supertest. Verify 201, exact owner and snapshot DTO, no-store, one row and one deduction. Preserve public event reads.
-- [ ] 5.5 BOOK-04/05/07 — Verify 200 replay after a lost response, 404, each 409, safe 500 and 503 outcomes through the HTTP boundary. Check concurrent same-key responses give one 201 and one 200. Assert persisted state as well as HTTP results.
+- [x] 5.5 BOOK-04/05/07 — Verify 200 replay after a lost response, 404, each 409, safe 500 and 503 outcomes through the HTTP boundary. Check concurrent same-key responses give one 201 and one 200. Assert persisted state as well as HTTP results.
 - [ ] 5.6 BOOK-01 through BOOK-07 — Complete the OpenAPI operation and README examples for booking, retries and failures. Replace stale pending-booking statements, distinguish later cancellation work and compare documented headers, statuses and payloads with the Supertest results.
 
 ## 6. Integrated verification
