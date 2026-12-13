@@ -25,6 +25,23 @@ export type Tx = Pick<DatabaseClient, "user" | "session" | "$queryRaw">;
 export type Write = <T>(work: (tx: Tx) => Promise<T>) => Promise<T>;
 export class PrismaSessions implements SessionRepository {
   constructor(private readonly write: Write) {}
+  revoke(proof: { sub: string; sid: string } | { hash: string }) {
+    return this.write(async (tx) => {
+      const [locked] =
+        "hash" in proof
+          ? await tx.$queryRaw<
+              { id: string }[]
+            >`SELECT id FROM sessions WHERE "refreshTokenHash"=${proof.hash} FOR UPDATE`
+          : await tx.$queryRaw<
+              { id: string }[]
+            >`SELECT id FROM sessions WHERE id=${proof.sid}::uuid AND "userId"=${proof.sub}::uuid FOR UPDATE`;
+      if (!locked) return false;
+      const rows = await tx.$queryRaw<
+        { id: string }[]
+      >`UPDATE sessions SET "revokedAt"=clock_timestamp() WHERE id=${locked.id}::uuid AND "revokedAt" IS NULL AND "expiresAt">clock_timestamp() RETURNING id`;
+      return rows.length === 1;
+    });
+  }
   rotate(hash: string, next: Replacement) {
     return this.write(async (tx) => {
       // Recheck expiry in a fresh statement after waiting for the session lock.

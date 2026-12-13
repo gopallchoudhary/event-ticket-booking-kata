@@ -10,6 +10,29 @@ export class AuthController {
     private readonly sessions: SessionService,
     private readonly secure: boolean,
   ) {}
+  logout: RequestHandler = async (req, res) => {
+    if (
+      !(await this.sessions.logout(
+        req.cookies.access_token,
+        req.cookies.refresh_token,
+      ))
+    ) {
+      res
+        .status(401)
+        .json({
+          error: { code: "UNAUTHENTICATED", message: "Sign in required." },
+        });
+      return;
+    }
+    const options = {
+      secure: this.secure,
+      httpOnly: true,
+      sameSite: "lax" as const,
+    };
+    res.clearCookie("access_token", { ...options, path: "/api" });
+    res.clearCookie("refresh_token", { ...options, path: "/api/auth" });
+    res.status(204).end();
+  };
   refresh: RequestHandler = async (req, res) => {
     const { pair, user } = await this.sessions.refresh(
       req.cookies.refresh_token,

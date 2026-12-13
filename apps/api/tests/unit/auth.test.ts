@@ -83,7 +83,10 @@ import { Sessions } from "@repo/services";
 import { vi } from "vitest";
 it("does not reach storage without verified access", async () => {
   const active = vi.fn();
-  const svc = new Sessions({ start: vi.fn(), active, rotate: vi.fn() }, tokens);
+  const svc = new Sessions(
+    { start: vi.fn(), active, rotate: vi.fn(), revoke: vi.fn() },
+    tokens,
+  );
   expect(await svc.identify("malformed")).toBeNull();
   expect(active).not.toHaveBeenCalled();
 });

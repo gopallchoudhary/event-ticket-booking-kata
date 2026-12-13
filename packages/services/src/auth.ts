@@ -66,11 +66,15 @@ export type Replacement = {
 };
 export type Renewal = { user: User; pair: Pair };
 export interface SessionRepository {
+  revoke(
+    proof: { sub: string; sid: string } | { hash: string },
+  ): Promise<boolean>;
   rotate(hash: string, next: Replacement): Promise<Renewal | null>;
   active(sub: string, sid: string): Promise<User | null>;
   start(user: User, tokens: Issuer): Promise<Pair>;
 }
 export interface SessionService {
+  logout(access: unknown, refresh: unknown): Promise<boolean>;
   refresh(value: unknown): Promise<Renewal>;
   identify(value: unknown): Promise<User | null>;
   login(user: User): Promise<Pair>;
@@ -80,6 +84,12 @@ export class Sessions implements SessionService {
     private readonly repo: SessionRepository,
     private readonly tokens: Issuer,
   ) {}
+  async logout(access: unknown, refresh: unknown) {
+    const identity = this.tokens.read(access);
+    if (identity) return this.repo.revoke(identity);
+    const hash = this.tokens.digest(refresh);
+    return hash ? this.repo.revoke({ hash }) : false;
+  }
   async refresh(value: unknown) {
     const hash = this.tokens.digest(value);
     const result =

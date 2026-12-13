@@ -51,8 +51,8 @@ For each missing behavior within each task, write one focused test, run it and c
 - [x] 6.2 Test conditional replacement against PostgreSQL with unknown, stale, revoked and expired digests. Hold a lock past expiry and verify rejection after acquisition. Inject failure before commit and verify the old digest remains usable.
 - [x] 6.3 Exercise POST refresh through Supertest. Verify replacement cookies and user response, unchanged session identity, 401 INVALID_REFRESH on replay, no Set-Cookie on failure and usability of the winning pair.
 - [x] 6.4 Observe two overlapping refresh attempts with independent connections, a blocking transaction and a bounded observer. Verify one 200, one 401, one replacement hash and an unaffected second session.
-- [ ] 6.5 Drive logout selection and conditional revocation. Test access priority, expired-access fallback, invalid proof, repeated logout and caller-supplied identity. Verify exactly one session changes.
-- [ ] 6.6 Exercise POST logout with two real cookie jars. Verify empty 204, matching cookie expiry attributes, immediate rejection of saved access and refresh credentials and continued access for the second device.
+- [x] 6.5 Drive logout selection and conditional revocation. Test access priority, expired-access fallback, invalid proof, repeated logout and caller-supplied identity. Verify exactly one session changes.
+- [x] 6.6 Exercise POST logout with two real cookie jars. Verify empty 204, matching cookie expiry attributes, immediate rejection of saved access and refresh credentials and continued access for the second device.
 - [ ] 6.7 Force both refresh and logout orderings under contention. Verify no session resurrection, rejection of late credentials and the stale refresh-only fallback case. Release every connection on assertion failure.
 - [ ] 6.8 Document refresh and logout in OpenAPI and README. Compare examples with Supertest and explain expiry, lost responses, the later SPA's single-flight and cross-tab behavior and same-site deployment limits.
 
