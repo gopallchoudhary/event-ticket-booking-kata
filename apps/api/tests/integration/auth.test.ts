@@ -286,3 +286,28 @@ it(
     }),
   10000,
 );
+import { protect } from "../../src/authorize";
+it("dispatches admin actions only for a current administrator", async () => {
+  const app = express();
+  let role: "USER" | "ADMIN" = "USER";
+  let calls = 0;
+  app.use(
+    protect(
+      async (req) =>
+        req.get("proof") ? { name: "a", id: "a", email: "a", role } : null,
+      "ADMIN",
+    ),
+  );
+  app.get("/", (_, res) => {
+    calls++;
+    res.end();
+  });
+  const api = request(app);
+  expect((await api.get("/")).status).toBe(401);
+  expect((await api.get("/?role=ADMIN").set("proof", "1")).status).toBe(403);
+  role = "ADMIN";
+  await api.get("/").set("proof", "1").expect(200);
+  role = "USER";
+  await api.get("/").set("proof", "1").expect(403);
+  expect(calls).toBe(1);
+});
