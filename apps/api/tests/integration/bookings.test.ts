@@ -114,3 +114,68 @@ it("enforces exact snapshot amounts and preserves history", () =>
       },
     ]);
   }));
+it("reserves exact keys across events and statuses per user", () =>
+  transaction(async (c) => {
+    const user = await addUser(c),
+      event = await addEvent(c),
+      key = "Key";
+    await c.query(bookingSql, booking(user, event, key));
+    await c.query(
+      `UPDATE bookings SET status='CANCELLED',"cancelledAt"=now() WHERE "userId"=$1`,
+      [user],
+    );
+    await rejects(
+      c,
+      bookingSql,
+      booking(user, await addEvent(c), key),
+      "23505",
+    );
+    await c.query(bookingSql, booking(user, event, "key"));
+    await c.query(bookingSql, booking(await addUser(c), event, key));
+  }));
+it("observes a duplicate insert blocked until the winner commits", async () => {
+  const run = id(),
+    other = id(),
+    key = id();
+  let duplicate: Promise<unknown> | undefined;
+  try {
+    await transaction(async (c) => {
+      await addUser(c, run);
+      await addEvent(c, run);
+    }, true);
+    await transaction(async (first) => {
+      const { pid } = (await first.query("SELECT pg_backend_pid() AS pid"))
+        .rows[0];
+      await first.query(bookingSql, booking(run, run, key, run));
+      duplicate = transaction(async (second) => {
+        await second.query(bookingSql, booking(run, run, key, other));
+      }, true).catch((error) => error);
+      await transaction(async (observer) => {
+        const deadline = Date.now() + 2000;
+        while (Date.now() < deadline) {
+          await observer.query("SELECT pg_stat_clear_snapshot()");
+          const blocked = await observer.query(
+            "SELECT pid FROM pg_stat_get_activity(NULL) WHERE $1=ANY(pg_blocking_pids(pid))",
+            [pid],
+          );
+          if (blocked.rowCount === 1) return;
+        }
+        expect.fail("No conflicting insert waited for the winner");
+      });
+    }, true);
+    expect(await duplicate).toMatchObject({ code: "23505" });
+    await transaction(async (c) => {
+      expect(
+        (await c.query('SELECT id FROM bookings WHERE "userId"=$1', [run]))
+          .rows,
+      ).toEqual([{ id: run }]);
+    });
+  } finally {
+    await duplicate;
+    await transaction(async (c) => {
+      await c.query("DELETE FROM bookings WHERE id=ANY($1)", [[run, other]]);
+      await c.query("DELETE FROM events WHERE id=$1", [run]);
+      await c.query("DELETE FROM users WHERE id=$1", [run]);
+    }, true);
+  }
+}, 12000);
