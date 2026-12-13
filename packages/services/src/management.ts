@@ -31,6 +31,12 @@ export interface BookingManagementService {
 export class BookingManagement implements BookingManagementService {
   constructor(private readonly reader: HistoryRepository) {}
   async history(owner: string): Promise<HistoryItem[]> {
-    return [];
+    return (await this.reader.history(owner)).map(
+      ({ booking, event, deleted, at }) => ({
+        ...booking,
+        event,
+        canCancel: canCancel(booking.status, event.dateTime, deleted, at),
+      }),
+    );
   }
 }

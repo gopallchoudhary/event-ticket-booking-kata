@@ -25,3 +25,5 @@ export * from "./auth";
 export * from "./events";
 
 export * from "./bookings";
+
+export * from "./management";
