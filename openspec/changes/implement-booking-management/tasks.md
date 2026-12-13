@@ -26,7 +26,7 @@ Use Vitest in the owning workspace's `tests/unit/` and fake repository ports for
 - [x] 3.4 MGMT-04 — Drive the event-first locked transaction and conditional CONFIRMED transition. From six seats with one available and bookings of three and two, cancel three. Verify four available, six total, exactly one cancellation time, unchanged original key and amounts, and no change to the second booking.
 - [x] 3.5 MGMT-03/05 — Verify a started event rejects a confirmed cancellation, a repeat preserves the first timestamp, and the repeat conflict takes precedence after start or deletion. Assert no extra release and document the cutoff and lock order in README.
 - [x] 3.6 MGMT-07 — Force a real `valid_inventory` failure during restoration using the transaction-local fixture described in design.md. Assert the intended constraint cause, rollback of status, timestamp and inventory, and a subsequent successful retry.
-- [ ] 3.7 MGMT-07 — Reuse the bounded booking retry policy. Verify one fresh transaction only on a confirmed retryable abort, no replay on ambiguous errors and recovery after a real lock timeout. Rerun creation retry regressions if shared logic moves.
+- [x] 3.7 MGMT-07 — Reuse the bounded booking retry policy. Verify one fresh transaction only on a confirmed retryable abort, no replay on ambiguous errors and recovery after a real lock timeout. Rerun creation retry regressions if shared logic moves.
 
 ## 4. Controlled concurrency and creation compatibility
 

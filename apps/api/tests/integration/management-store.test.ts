@@ -174,3 +174,26 @@ it("rolls back status when inventory restoration violates the real constraint", 
     await cancellations(db).cancelOwned(input.userId, booking.id);
     await inventory(db, input.eventId, 4, 0);
   }));
+
+import { waitForBlocked } from "./auth-fixture";
+it(
+  "recovers from cancellation lock timeout",
+  () =>
+    trial(async ({ db, input, book }) => {
+      const { booking } = await book();
+      const cancel = () =>
+        cancellations(db).cancelOwned(input.userId, booking.id);
+      await transaction(async (c) => {
+        await c.query("SELECT id FROM events WHERE id=$1 FOR UPDATE", [
+          input.eventId,
+        ]);
+        const result = cancel().catch((e) => e);
+        await waitForBlocked(c, 1);
+        expect(await result).toMatchObject({ code: "EVENTS_UNAVAILABLE" });
+      });
+      await inventory(db, input.eventId, 2, 1);
+      await cancel();
+      await inventory(db, input.eventId, 4, 0);
+    }),
+  10000,
+);

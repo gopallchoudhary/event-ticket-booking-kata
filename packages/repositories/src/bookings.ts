@@ -52,32 +52,7 @@ class DuplicateKey extends Error {}
 export class PrismaBookings implements BookingRepository {
   constructor(private readonly write: Write) {}
   async allocate(input: BookingCommand): Promise<BookingResult> {
-    for (let attempt = 0; ; attempt++) {
-      try {
-        return await this.attempt(input);
-      } catch (error) {
-        const code = failureCode(error);
-        const aborted = ["40P01", "40001", "P2034"].includes(code);
-        if (aborted && attempt === 0) continue;
-        if (
-          aborted ||
-          [
-            "55P03",
-            "57014",
-            "P2028",
-            "P1001",
-            "P1002",
-            "P1017",
-            "P2024",
-            "ECONNRESET",
-            "ETIMEDOUT",
-            "ECONNREFUSED",
-          ].includes(code)
-        )
-          throw new BookingFailure("EVENTS_UNAVAILABLE");
-        throw error;
-      }
-    }
+    return withBookingRetry(() => this.attempt(input));
   }
   private async attempt(input: BookingCommand): Promise<BookingResult> {
     try {
@@ -126,5 +101,33 @@ ON CONFLICT ("userId","idempotencyKey") DO NOTHING
 RETURNING id,"userId","eventId",tickets,"ticketUnitPrice"::text,"totalPrice"::text,status::text,"bookedAt","cancelledAt"`;
     if (!row) throw new DuplicateKey();
     return { kind: "created", booking: snapshot(row) };
+  }
+}
+export async function withBookingRetry<T>(work: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await work();
+    } catch (error) {
+      const code = failureCode(error);
+      const aborted = ["40P01", "40001", "P2034"].includes(code);
+      if (aborted && attempt === 0) continue;
+      if (
+        aborted ||
+        [
+          "55P03",
+          "57014",
+          "P2028",
+          "P1001",
+          "P1002",
+          "P1017",
+          "P2024",
+          "ECONNRESET",
+          "ETIMEDOUT",
+          "ECONNREFUSED",
+        ].includes(code)
+      )
+        throw new BookingFailure("EVENTS_UNAVAILABLE");
+      throw error;
+    }
   }
 }
