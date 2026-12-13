@@ -1,4 +1,4 @@
-import { AuthFailure } from "@repo/services";
+import { AuthFailure, EventFailure } from "@repo/services";
 import { z } from "zod";
 
 const storageFailureSchema = z.object({
@@ -29,14 +29,38 @@ export function isMalformedJsonError(error: unknown): boolean {
   );
 }
 
+const eventFailureResponses: Record<
+  string,
+  { status: number; message: string }
+> = {
+  EVENT_NOT_FOUND: { status: 404, message: "Event not found." },
+  EVENT_CODE_TAKEN: { status: 409, message: "Event code already exists." },
+  EVENT_ALREADY_STARTED: {
+    status: 409,
+    message: "Cannot modify capacity after event has started.",
+  },
+  EVENT_HAS_CONFIRMED_BOOKINGS: {
+    status: 409,
+    message: "Cannot delete event with confirmed bookings.",
+  },
+  VALIDATION_ERROR: { status: 400, message: "Invalid event data." },
+};
+
 export function mapAuthFailure(error: unknown) {
   if (!(error instanceof AuthFailure)) return null;
   const mapped = authFailureResponses[error.code];
   return mapped ? { code: error.code, ...mapped } : null;
 }
 
-export function mapEventFailure(_error: unknown) {
-  return null;
+export function mapEventFailure(error: unknown) {
+  if (!(error instanceof EventFailure)) return null;
+  const mapped = eventFailureResponses[error.code];
+  if (!mapped) return null;
+  return {
+    code: error.code,
+    status: mapped.status,
+    message: error.message !== error.code ? error.message : mapped.message,
+  };
 }
 
 export function isStorageUnavailable(error: unknown): boolean {

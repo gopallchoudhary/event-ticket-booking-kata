@@ -3,6 +3,7 @@ import {
   isMalformedJsonError,
   isStorageUnavailable,
   mapAuthFailure,
+  mapEventFailure,
 } from "../common/errors/http.error";
 import { sendApiError } from "../common/utils/api-response";
 
@@ -21,17 +22,35 @@ export const errorMiddleware: ErrorRequestHandler = (
     sendApiError(response, authError.status, authError.code, authError.message);
     return;
   }
-  if (
-    request.originalUrl.startsWith("/api/auth/") &&
-    isStorageUnavailable(error)
-  ) {
+  const eventError = mapEventFailure(error);
+  if (eventError) {
     sendApiError(
       response,
-      503,
-      "AUTH_UNAVAILABLE",
-      "Authentication unavailable.",
+      eventError.status,
+      eventError.code,
+      eventError.message,
     );
     return;
+  }
+  if (isStorageUnavailable(error)) {
+    if (request.originalUrl.startsWith("/api/auth/")) {
+      sendApiError(
+        response,
+        503,
+        "AUTH_UNAVAILABLE",
+        "Authentication unavailable.",
+      );
+      return;
+    }
+    if (request.originalUrl.startsWith("/api/events")) {
+      sendApiError(
+        response,
+        503,
+        "EVENTS_UNAVAILABLE",
+        "Events service unavailable.",
+      );
+      return;
+    }
   }
   if (response.headersSent) {
     next(new Error("Internal server error."));

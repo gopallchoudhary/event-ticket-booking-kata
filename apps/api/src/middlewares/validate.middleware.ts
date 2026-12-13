@@ -16,17 +16,33 @@ export const requireJsonContentType: RequestHandler = (req, res, next) => {
 };
 
 export function validateParams<T>(
-  _schema: z.ZodType<T>,
-  _message = "Invalid route parameter.",
+  schema: z.ZodType<T>,
+  message = "Invalid route parameter.",
 ): RequestHandler {
-  return (_req, _res, next) => next();
+  return (req, res, next) => {
+    const parsed = schema.safeParse(req.params);
+    if (!parsed.success) {
+      sendApiError(res, 400, "VALIDATION_ERROR", message);
+      return;
+    }
+    res.locals.validatedParams = parsed.data;
+    next();
+  };
 }
 
 export function validateQuery<T>(
-  _schema: z.ZodType<T>,
-  _message = "Invalid query parameter.",
+  schema: z.ZodType<T>,
+  message = "Invalid query parameter.",
 ): RequestHandler {
-  return (_req, _res, next) => next();
+  return (req, res, next) => {
+    const parsed = schema.safeParse(req.query);
+    if (!parsed.success) {
+      sendApiError(res, 400, "VALIDATION_ERROR", message);
+      return;
+    }
+    res.locals.validatedQuery = parsed.data;
+    next();
+  };
 }
 
 export function validateBody<T>(
