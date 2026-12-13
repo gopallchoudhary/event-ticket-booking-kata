@@ -2,13 +2,13 @@ import { createClient } from "@repo/db";
 import { AvailabilityService } from "@repo/services";
 import { PrismaDatabaseProbe } from "@repo/repositories";
 import http from "node:http";
-import { loadRuntime } from "./load-env";
+import { loadAuth, loadRuntime } from "./load-env";
 import { createApp } from "./server";
 
 function init() {
   let runtime;
   try {
-    runtime = loadRuntime(process.env);
+    runtime = { ...loadRuntime(process.env), auth: loadAuth(process.env) };
   } catch (error) {
     console.error(
       error instanceof Error ? error.message : "Invalid API settings",

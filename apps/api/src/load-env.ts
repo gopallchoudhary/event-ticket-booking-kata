@@ -65,5 +65,26 @@ export function loadAuth(input: NodeJS.ProcessEnv) {
       : readSettings(NODE_ENV === "test" ? ".env.test" : ".env");
   const { JWT_ACCESS_SECRET: secret, WEB_ORIGIN: origin } = settings;
   if (secret === undefined && origin === undefined) return undefined;
-  return { secret, origin };
+  const result = z
+    .object({
+      JWT_ACCESS_SECRET: z.string().regex(/^[0-9a-f]{64}$/i),
+      WEB_ORIGIN: z.string().refine((value) => {
+        if (!URL.canParse(value) || /[*,]/.test(value)) return false;
+        const url = new URL(value);
+        return (
+          value === url.origin &&
+          (url.protocol === "https:" ||
+            (NODE_ENV !== "production" &&
+              url.protocol === "http:" &&
+              ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)))
+        );
+      }),
+    })
+    .safeParse(settings);
+  if (!result.success)
+    throw Error("Invalid API setting: " + result.error.issues[0]?.path[0]);
+  return {
+    secret: result.data.JWT_ACCESS_SECRET,
+    origin: result.data.WEB_ORIGIN,
+  };
 }

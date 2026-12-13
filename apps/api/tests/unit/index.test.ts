@@ -38,10 +38,11 @@ afterEach(() => {
   process.exitCode = originalExitCode;
 });
 
-it.each(["PORT", "NODE_ENV", "file", "DATABASE_URL"])(
+it.each(["PORT", "NODE_ENV", "file", "DATABASE_URL", "JWT_ACCESS_SECRET"])(
   "stops before initialization on invalid %s",
   async (field) => {
-    if (field === "DATABASE_URL") vi.stubEnv("NODE_ENV", "production");
+    if (field === "DATABASE_URL" || field === "JWT_ACCESS_SECRET")
+      vi.stubEnv("NODE_ENV", "production");
     if (field === "file")
       readFileSync.mockImplementationOnce(() => {
         throw new Error("private-marker");
