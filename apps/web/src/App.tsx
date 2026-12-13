@@ -182,7 +182,12 @@ export function AppView(props: AppViewProps) {
               >
                 <Route
                   path="/admin"
-                  element={<AdminPage api={runtime.api} />}
+                  element={
+                    <AdminPage
+                      api={runtime.api}
+                      eventsApi={runtime.eventsApi}
+                    />
+                  }
                 />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
