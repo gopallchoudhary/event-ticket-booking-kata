@@ -82,3 +82,22 @@ it.each([
     }
   },
 );
+it("uses the production process URL only when configured", () => {
+  const NODE_ENV = "production";
+  expect(loadRuntime({ NODE_ENV }).url).toBeUndefined();
+  for (const DATABASE_URL of ["postgres://db/app", "postgresql://db/app"]) {
+    expect(loadRuntime({ NODE_ENV, DATABASE_URL }).url).toBe(DATABASE_URL);
+  }
+  expect(readFileSync).not.toHaveBeenCalled();
+});
+it.each([
+  "",
+  "postgres:///db",
+  "postgres://db",
+  "https://db/app",
+  "postgres://user:%XX@db/app",
+])("rejects invalid database URL %s", (DATABASE_URL) => {
+  expect(() => loadRuntime({ NODE_ENV: "production", DATABASE_URL })).toThrow(
+    new Error("Invalid API setting: DATABASE_URL"),
+  );
+});

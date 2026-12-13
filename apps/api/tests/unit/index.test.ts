@@ -29,9 +29,10 @@ afterEach(() => {
   process.exitCode = originalExitCode;
 });
 
-it.each(["PORT", "NODE_ENV", "file"])(
+it.each(["PORT", "NODE_ENV", "file", "DATABASE_URL"])(
   "stops before initialization on invalid %s",
   async (field) => {
+    if (field === "DATABASE_URL") vi.stubEnv("NODE_ENV", "production");
     if (field === "file")
       readFileSync.mockImplementationOnce(() => {
         throw new Error("private-marker");
