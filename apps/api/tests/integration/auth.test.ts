@@ -591,3 +591,13 @@ it.each([true, false])(
     }),
   15000,
 );
+it(
+  "does not use refresh fallback with forged access",
+  () =>
+    signed(async (api, db, user, a) => {
+      const bad = await logout(api, "access_token=forged; " + refreshOnly(a));
+      expect(bad.status).toBe(401);
+      expect((await me(api, a)).status).toBe(200);
+    }),
+  15000,
+);
