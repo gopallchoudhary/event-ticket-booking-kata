@@ -146,3 +146,35 @@ it("serializes concurrent normalized registrations", async () => {
     }
   });
 }, 10000);
+import express from "express";
+import { cookies } from "../../src/cookies";
+it.each([false, true])(
+  "scopes http-only cookies with secure=%s",
+  async (secure) => {
+    const app = express();
+    app.get("/", (_, res) => {
+      cookies(res, secure, {
+        access: "a",
+        refresh: "b",
+        hash: "private",
+        now: 0,
+        end: 604800,
+      });
+      res.end();
+    });
+    const r = await request(app).get("/");
+    const values = r.headers["set-cookie"];
+    expect(values).toHaveLength(2);
+    for (const [i, prefix] of [
+      "access_token=a; Max-Age=900; Path=/api;",
+      "refresh_token=b; Max-Age=604800; Path=/api/auth;",
+    ].entries()) {
+      const cookie = values[i];
+      expect(cookie).toContain(prefix);
+      expect(cookie).toContain("HttpOnly");
+      expect(cookie).toContain("SameSite=Lax");
+      expect(cookie?.includes("Secure")).toBe(secure);
+      expect(cookie).not.toContain("Domain");
+    }
+  },
+);
