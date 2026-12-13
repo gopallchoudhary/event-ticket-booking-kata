@@ -143,3 +143,35 @@ describe("Event HTTP middleware & error mapping", () => {
     expect(authDown.body.error.code).toBe("AUTH_UNAVAILABLE");
   });
 });
+
+import { createApp } from "../../src/app";
+it("allows booking preflight only for configured event origin", async () => {
+  const origin = "http://localhost:5173";
+  const api = request(createApp(undefined, { origin, secret: "a".repeat(64) }));
+  const preflight = (url: string, source = origin) =>
+    api
+      .options(url)
+      .set({
+        Origin: source,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers":
+          "Content-Type,X-CSRF-Protection,Idempotency-Key",
+      });
+  const path = "/api/events/one/book";
+  const result = await preflight(path).expect(204);
+  expect(result.headers["access-control-allow-origin"]).toBe(origin);
+  expect(result.headers["access-control-allow-credentials"]).toBe("true");
+  expect(result.headers["access-control-allow-methods"]).toContain("POST");
+  for (const name of ["Content-Type", "X-CSRF-Protection", "Idempotency-Key"])
+    expect(result.headers["access-control-allow-headers"]).toContain(name);
+  expect(
+    (await preflight(path, "https://other.example")).headers[
+      "access-control-allow-origin"
+    ],
+  ).toBeUndefined();
+  expect(
+    (await preflight("/api/auth/login")).headers[
+      "access-control-allow-headers"
+    ],
+  ).not.toContain("Idempotency-Key");
+});
