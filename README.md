@@ -20,6 +20,8 @@ Set `NODE_ENV` in the launching process to exactly `development`, `test` or `pro
 
 The API accepts `PORT` as ASCII digits from 1 through 65535. Leading zeros are allowed (`00080` means 80). Omit it for 8000. Empty, signed, padded, hexadecimal and exponent values fail validation.
 
+Development reads optional `apps/api/.env`. Test mode reads only `apps/api/.env.test`. Production reads no local file. The launcher selects the mode even if a file contains `NODE_ENV`. An explicit process port wins over the file, including an invalid override. A missing file leaves the default available. Compose still requires its own credentials.
+
 ## Workspace
 
 - `apps/api` hosts HTTP routing, middleware and dependency wiring. `apps/web` contains the browser client.
