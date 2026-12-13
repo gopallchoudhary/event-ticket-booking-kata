@@ -53,3 +53,18 @@ it("returns a safe API fallback without probing", async () => {
   safeError(result, 404, "NOT_FOUND");
   expect(check).not.toHaveBeenCalled();
 });
+it("contains rejected handlers without exposing details or breaking health", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const app = createApp({
+      ready: async () => {
+        throw Error("private-marker");
+      },
+    });
+    safeError(await request(app).get("/api/ready"), 500, "INTERNAL_ERROR");
+    await request(app).get("/api/health").expect(200, { status: "ok" });
+    expect(log).not.toHaveBeenCalled();
+  } finally {
+    log.mockRestore();
+  }
+});
