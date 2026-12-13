@@ -109,3 +109,7 @@ For API configuration, Codex drafted the OpenSpec scenarios, wrote and ran faili
 The active Codex session is pending export. Before submission, preserve each complete tool-native history under [prompts/](prompts/) or include a permitted public share link. Only credentials, personal information and local paths may be redacted. Do not reformat, summarize or convert the exports.
 
 Personal reflection is pending author review.
+
+## Database tooling
+
+Use Node 24 and the frozen workspace install. Prisma CLI, client and PostgreSQL adapter are pinned to 7.10.1 with pg 8.23.1. Allow the pinned Prisma and engine install scripts. Generate from packages/db/prisma/schema.prisma after installing or changing the schema. Generated sources stay local. Validation and generation require no credentials.
