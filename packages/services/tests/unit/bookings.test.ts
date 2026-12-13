@@ -65,3 +65,14 @@ it("checks eligibility at the exact allocation instant", () => {
     "INSUFFICIENT_SEATS",
   );
 });
+
+import * as management from "../../src/management";
+it("evaluates cancellation eligibility at the revised instant", () => {
+  const at = new Date(100);
+  for (const t of [99, 100, 101]) {
+    const start = new Date(t).toISOString();
+    expect(management.canCancel("CONFIRMED", start, false, at)).toBe(t > 100);
+    expect(management.canCancel("CANCELLED", start, false, at)).toBe(false);
+    expect(management.canCancel("CONFIRMED", start, true, at)).toBe(false);
+  }
+});
