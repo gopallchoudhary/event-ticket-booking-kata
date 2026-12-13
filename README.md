@@ -109,6 +109,8 @@ Codex aligned the TypeScript and lint tooling, configured the test runners and G
 
 For API configuration, Codex drafted the OpenSpec scenarios, wrote and ran failing tests before implementing validation and startup changes, and enabled unit coverage in CI. I selected the supported modes and decimal-only port syntax with leading zeros.
 
+For the API and database foundation, Codex drafted the migrations and probe implementation, wrote and ran tests through separate RED and GREEN commits, and checked the built API during a PostgreSQL outage. I selected the four-table scope, optional database startup, normalized uniqueness and rejection of excess price precision. See [verification results and commit pairs](docs/api-database-verification.md).
+
 The active Codex session is pending export. Before submission, preserve each complete tool-native history under [prompts/](prompts/) or include a permitted public share link. Only credentials, personal information and local paths may be redacted. Do not reformat, summarize or convert the exports.
 
 Personal reflection is pending author review.
