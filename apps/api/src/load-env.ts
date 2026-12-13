@@ -57,3 +57,8 @@ export function loadRuntime(input: NodeJS.ProcessEnv) {
 export function loadEnv(input: NodeJS.ProcessEnv) {
   return loadRuntime(input).env;
 }
+export function loadAuth(
+  input: NodeJS.ProcessEnv,
+): { origin: string; secret: string } | undefined {
+  return undefined;
+}
