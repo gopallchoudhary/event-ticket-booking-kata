@@ -217,3 +217,21 @@ it("starts separate sessions only after valid login", async () => {
     expect(await db.session.count({ where: { userId: user.body.id } })).toBe(2);
   });
 }, 12000);
+import { createClient } from "@repo/db";
+import { testUrl } from "./fixtures";
+it("reports unavailable storage without leaking credentials", async () => {
+  const db = createClient(testUrl.replace(":55433/", ":1/"));
+  try {
+    const r = await post(appFor(db), "login").send(credentials(account()));
+    expect(r.status).toBe(503);
+    expect(r.body).toEqual({
+      error: {
+        code: "AUTH_UNAVAILABLE",
+        message: "Authentication unavailable.",
+      },
+    });
+    expect(jar(r)).toBe("");
+  } finally {
+    await db.$disconnect();
+  }
+});
