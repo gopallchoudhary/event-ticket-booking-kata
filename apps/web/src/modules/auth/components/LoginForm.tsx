@@ -4,6 +4,8 @@ import { LogIn } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
+import { Button } from "../../../components/ui/Button";
+import { inputBaseClasses } from "../../../components/ui/styles";
 import type { AuthApi } from "../auth.api";
 import { getAuthErrorMessage, useLoginMutation } from "../auth.queries";
 
@@ -55,7 +57,7 @@ export function LoginForm({ api, onSuccess, onNotifyLogin }: LoginFormProps) {
       {serverError ? (
         <div
           role="alert"
-          className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800"
+          className="rounded-md border border-error/40 bg-error/10 px-3 py-2 text-[14px] text-ink"
         >
           {serverError}
         </div>
@@ -64,7 +66,7 @@ export function LoginForm({ api, onSuccess, onNotifyLogin }: LoginFormProps) {
       <div>
         <label
           htmlFor="login-email"
-          className="mb-1 block text-sm font-medium text-slate-800"
+          className="mb-1.5 block text-[14px] font-medium text-ink"
         >
           Email
         </label>
@@ -73,11 +75,11 @@ export function LoginForm({ api, onSuccess, onNotifyLogin }: LoginFormProps) {
           type="email"
           autoComplete="email"
           aria-invalid={Boolean(errors.email)}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+          className={inputBaseClasses}
           {...emailField}
         />
         {errors.email ? (
-          <p role="alert" className="mt-1 text-xs text-red-700">
+          <p role="alert" className="mt-1 text-[13px] text-error">
             Enter a valid email address.
           </p>
         ) : null}
@@ -86,7 +88,7 @@ export function LoginForm({ api, onSuccess, onNotifyLogin }: LoginFormProps) {
       <div>
         <label
           htmlFor="login-password"
-          className="mb-1 block text-sm font-medium text-slate-800"
+          className="mb-1.5 block text-[14px] font-medium text-ink"
         >
           Password
         </label>
@@ -95,24 +97,20 @@ export function LoginForm({ api, onSuccess, onNotifyLogin }: LoginFormProps) {
           type="password"
           autoComplete="current-password"
           aria-invalid={Boolean(errors.password)}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+          className={inputBaseClasses}
           {...passwordField}
         />
         {errors.password ? (
-          <p role="alert" className="mt-1 text-xs text-red-700">
+          <p role="alert" className="mt-1 text-[13px] text-error">
             Enter your password.
           </p>
         ) : null}
       </div>
 
-      <button
-        type="submit"
-        disabled={mutation.isPending}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
+      <Button type="submit" disabled={mutation.isPending} className="w-full">
         <LogIn className="h-4 w-4" aria-hidden="true" />
         {mutation.isPending ? "Signing in..." : "Sign in"}
-      </button>
+      </Button>
     </form>
   );
 }
