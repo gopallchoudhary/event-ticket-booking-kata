@@ -21,6 +21,9 @@ it("maps only normalized email conflicts and preserves the first profile", async
           passwordHash: "marker",
         };
         const result = await users.create(data);
+        expect(
+          await users.find(" " + data.email.toUpperCase() + " "),
+        ).toMatchObject(data);
         expect(result).toMatchObject({
           name: data.name,
           email: data.email,

@@ -25,3 +25,4 @@ export const publicUser = z.object({
   role: z.enum(["USER", "ADMIN"]),
 });
 export type Profile = z.infer<typeof publicUser>;
+export const login = z.object({ email: z.string(), password: z.string() });

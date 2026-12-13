@@ -2,6 +2,9 @@ import { AuthFailure, type UserRepository, type User } from "@repo/services";
 import type { DatabaseClient } from "@repo/db";
 export class PrismaUsers implements UserRepository {
   constructor(private readonly db: Pick<DatabaseClient, "$queryRaw">) {}
+  async find(email: string) {
+    return null;
+  }
   async create(data: Omit<User, "id"> & { passwordHash: string }) {
     const [user] = await this.db.$queryRaw<
       User[]

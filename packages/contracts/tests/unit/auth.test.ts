@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { registration, publicUser } from "../../src";
+import { login, registration, publicUser } from "../../src";
 const data = {
   name: " Alice ",
   email: " A@Example.com ",
@@ -44,4 +44,20 @@ it("counts characters and bytes without changing passwords", () => {
     undefined,
   ])
     expect(registration.safeParse({ ...data, password }).success).toBe(false);
+});
+it("validates only login credentials and preserves short passwords", () => {
+  expect(login.parse({ email: data.email, password: "x" })).toEqual({
+    email: "a@example.com",
+    password: "x",
+  });
+  for (const patch of [
+    { password: "" },
+    { password: "a".repeat(73) },
+    { role: "ADMIN" },
+    { name: "x" },
+    { email: "bad" },
+  ])
+    expect(
+      login.safeParse({ email: data.email, password: "x", ...patch }).success,
+    ).toBe(false);
 });
