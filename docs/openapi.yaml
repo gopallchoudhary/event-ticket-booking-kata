@@ -19,8 +19,20 @@ paths:
         name and venue match trimmed literal substrings in the respective field,
         ignoring case. Blank values for these two fields are invalid.
         Date bounds include both endpoints and require a timezone.
+        Price bounds include both endpoints and compare the current ticket price.
+        Equal bounds select exact matches. Reversed date or price ranges are invalid.
+        Example on either path:
+        ?q=jn&name=jazz&venue=hall&category=CONCERT&from=2040-06-01T18:00:00Z&to=2040-06-01T19:00:00%2B01:00&minPrice=15&maxPrice=20
         Unknown or repeated parameters and invalid ranges return 400.
       parameters:
+        - in: query
+          name: minPrice
+          schema: &priceFilter
+            type: string
+            pattern: '^(0|[1-9][0-9]*)(\.[0-9]{1,2})?$'
+        - in: query
+          name: maxPrice
+          schema: *priceFilter
         - in: query
           name: name
           schema: { type: string, minLength: 1, maxLength: 160 }

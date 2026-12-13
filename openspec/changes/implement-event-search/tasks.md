@@ -24,7 +24,7 @@ Use Vitest unit tests under each workspace's `tests/unit/`. Run the integration 
 - [x] 3.3 Drive the range check in the same unit suite. Verify equal bounds with different scales, reversed ranges, single bounds and adjacent cents beyond safe integer precision without rounding.
 - [x] 3.4 Verify both routes with Supertest using all filters together, event-code `q`, equal instants at different offsets, events failing one condition each and an empty intersection. Check invalid price, category, timestamp, reversed ranges, unknown parameters and invalid `includePast` return `400` without state changes.
 - [x] 3.5 In `event-store.test.ts` hold an uncommitted price change on an independent connection. After confirming lock acquisition, verify a bounded filtered read completes against the committed price before releasing the writer. Roll back in cleanup and verify unchanged price and seats.
-- [ ] 3.6 Document shared price parameters, combined filters and inclusive ranges in OpenAPI and README. Check the example query, including encoded offsets, against both HTTP paths.
+- [x] 3.6 Document shared price parameters, combined filters and inclusive ranges in OpenAPI and README. Check the example query, including encoded offsets, against both HTTP paths.
 
 ## 4. Integrated verification
 

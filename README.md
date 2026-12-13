@@ -171,3 +171,11 @@ See [OpenAPI contract](docs/openapi.yaml) for the `/api/events` endpoints. Publi
 Both public list paths return `{"events":[]}` when nothing matches. For example, `GET /api/events/search?q=summit&category=CONFERENCE` matches upcoming conferences containing “summit” in the name, venue or code, ignoring case. Sold-out events remain visible. Deleted events never appear. Pass `includePast=true` to include started events. Timezone-aware date bounds are inclusive. Results sort by start time and then UUID, both ascending. Invalid queries return `400 VALIDATION_ERROR` and missing storage returns `503 EVENTS_UNAVAILABLE`.
 
 Use `?name=jazz%20100%25&venue=civic_hall%21` to match “Jazz 100%” in the name and “Civic_Hall!” in the venue. Each filter matches a literal substring ignoring case. Supply nonblank text up to 160 characters for names and 200 for venues after trimming. Repeated parameters are invalid.
+
+Combine filters on either path. This example matches concerts with “jn” in the code, name or venue, “jazz” in the name and “hall” in the venue. The timestamps represent the same instant (`%2B` encodes the offset sign).
+
+```http
+GET /api/events/search?q=jn&name=jazz&venue=hall&category=CONCERT&from=2040-06-01T18:00:00Z&to=2040-06-01T19:00:00%2B01:00&minPrice=15&maxPrice=20
+```
+
+Both time and current ticket price ranges include their endpoints. Either bound can stand alone. Equal bounds select exact matches. Supply nonnegative decimal prices with up to two fractional digits and no redundant leading zeros. Reversed ranges and excess precision return 400.
