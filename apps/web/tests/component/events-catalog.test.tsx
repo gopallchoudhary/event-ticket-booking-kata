@@ -8,6 +8,7 @@ import { MemoryRouter, useLocation, useSearchParams } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { createApiClient } from "../../src/lib/api-client";
 import { CatalogFilters } from "../../src/modules/events/components/CatalogFilters";
+import { EventsPage } from "../../src/modules/events/pages/EventsPage";
 import {
   createEventsApi,
   type EventFilterInput,
@@ -221,5 +222,133 @@ describe("CatalogFilters and URL sync", () => {
 
     await waitFor(() => expect(requests).toHaveLength(3));
     expect(requests[2]!.searchParams.get("maxPrice")).toBe("0.00");
+  });
+});
+
+const soldOutEvent: EventDto = {
+  id: "22222222-2222-4222-8222-222222222222",
+  eventCode: "CONC-2026-99",
+  name: "Midnight Indie Session",
+  venue: "Blue Note Hall",
+  category: "CONCERT",
+  dateTime: "2026-12-28T20:00:00.000Z",
+  ticketPrice: "0.00",
+  totalSeats: 80,
+  seatsAvailable: 0,
+  createdAt: "2026-12-01T10:00:00.000Z",
+  updatedAt: "2026-12-01T10:00:00.000Z",
+};
+
+function renderEventsPage(initialEntry = "/") {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const api = createEventsApi(createApiClient());
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <EventsPage api={api} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("EventsPage discovery and EventCard states", () => {
+  it("renders hero summary, ordered event cards without uploaded imgs, and sold-out state", async () => {
+    server.use(
+      http.get(apiUrl("/events"), () =>
+        HttpResponse.json({ events: [sampleEvent, soldOutEvent] }),
+      ),
+    );
+
+    const view = renderEventsPage("/");
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: /live events/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /create account/i }),
+    ).toHaveAttribute("href", "/register");
+
+    const cards = await screen.findAllByRole("article");
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toHaveTextContent("Distributed Systems Conf");
+    expect(cards[0]).toHaveTextContent("CONF-2026-01");
+    expect(cards[0]).toHaveTextContent("49.50");
+    expect(cards[0]).toHaveTextContent("42 / 120 seats left");
+    expect(cards[1]).toHaveTextContent("Midnight Indie Session");
+    expect(cards[1]).toHaveTextContent("Sold out");
+    expect(view.container.querySelectorAll("img")).toHaveLength(0);
+    expect(
+      screen.getAllByRole("link", { name: /view event/i })[0],
+    ).toHaveAttribute("href", `/events/${sampleEvent.id}`);
+  });
+
+  it("shows accessible loading status, empty-state Reset filters, and preserves typed filters on 503 retry", async () => {
+    const user = userEvent.setup();
+    let resolveInitial!: (value: Response) => void;
+    let mode: "pending" | "empty" | "fail" | "recover" = "pending";
+
+    server.use(
+      http.get(apiUrl("/events"), ({ request }) => {
+        const url = new URL(request.url);
+        if (mode === "pending") {
+          return new Promise<Response>((resolve) => {
+            resolveInitial = resolve;
+          });
+        }
+        if (mode === "empty" && url.searchParams.get("q") === "Nonexistent") {
+          return HttpResponse.json({ events: [] });
+        }
+        if (mode === "fail") {
+          return HttpResponse.json(
+            {
+              error: {
+                code: "EVENTS_UNAVAILABLE",
+                message: "Catalog temporarily unavailable.",
+              },
+            },
+            { status: 503 },
+          );
+        }
+        return HttpResponse.json({ events: [sampleEvent] });
+      }),
+    );
+
+    renderEventsPage("/events?q=Nonexistent");
+    expect(screen.getByRole("status")).toHaveTextContent(/loading events/i);
+
+    mode = "empty";
+    resolveInitial(HttpResponse.json({ events: [] }));
+
+    expect(
+      await screen.findByText(/no events match your current filters/i),
+    ).toBeInTheDocument();
+
+    mode = "recover";
+    const resetButtons = screen.getAllByRole("button", {
+      name: /reset filters/i,
+    });
+    await user.click(resetButtons.at(-1)!);
+
+    expect(
+      await screen.findByText("Distributed Systems Conf"),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/search events/i)).toHaveValue("");
+
+    mode = "fail";
+    await user.type(screen.getByLabelText(/search events/i), "Jazz");
+    await user.click(screen.getByRole("button", { name: /apply filters/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /catalog temporarily unavailable/i,
+    );
+    expect(screen.getByLabelText(/search events/i)).toHaveValue("Jazz");
+
+    mode = "recover";
+    await user.click(screen.getByRole("button", { name: /retry/i }));
+    expect(
+      await screen.findByText("Distributed Systems Conf"),
+    ).toBeInTheDocument();
   });
 });
