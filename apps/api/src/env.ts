@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const envSchema = z.object({
-  PORT: z.coerce.number().int().positive().default(8000),
+  PORT: z.coerce.number().int().positive().max(65535).default(8000),
 });
 
 export function createEnv(env: NodeJS.ProcessEnv) {
