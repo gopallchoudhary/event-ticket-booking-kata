@@ -45,12 +45,25 @@ export function createApp(
         (req.get("Origin") !== auth.origin ||
           req.get("X-CSRF-Protection") !== "1")
       ) {
+        res.status(403).json({
+          error: {
+            code: "CSRF_REJECTED",
+            message: "Request origin or header rejected.",
+          },
+        });
+        return;
+      }
+      if (
+        auth &&
+        /\/(register|login)\/?$/i.test(req.path) &&
+        !req.is("application/json")
+      ) {
         res
-          .status(403)
+          .status(415)
           .json({
             error: {
-              code: "CSRF_REJECTED",
-              message: "Request origin or header rejected.",
+              code: "UNSUPPORTED_MEDIA_TYPE",
+              message: "Expected application/json.",
             },
           });
         return;
