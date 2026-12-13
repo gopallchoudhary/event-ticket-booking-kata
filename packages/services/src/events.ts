@@ -19,6 +19,8 @@ export type EventFilter = {
   q?: string;
   name?: string;
   venue?: string;
+  minPrice?: string;
+  maxPrice?: string;
   category?: EventCategory;
   from?: Date;
   to?: Date;

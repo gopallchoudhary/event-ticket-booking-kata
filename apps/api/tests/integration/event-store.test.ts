@@ -176,6 +176,13 @@ it("intersects literal venue with name, category and general search", async () =
   });
 });
 
+it("includes the exact minimum ticket price", async () => {
+  await withSearchEvents(async (store, q, ids) => {
+    const rows = await store.list({ q, minPrice: "10.00" });
+    expect(rows.map((row) => row.id)).toEqual(ids.slice(2));
+  });
+});
+
 it("lists only active upcoming events unless includePast=true, escapes search wildcards, and sorts deterministically", async () => {
   const db = createClient(testUrl);
   const createdIds: string[] = [];
