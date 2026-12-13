@@ -33,3 +33,25 @@ updatedAt DateTime @default(now()) @db.Timestamptz(3)
 @@index([userId])
 @@map("sessions")
 }
+enum Category {
+CONCERT
+CONFERENCE
+SPORTS
+THEATRE
+OTHER
+}
+model Event {
+id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+eventCode String
+name String
+venue String
+category Category
+dateTime DateTime @db.Timestamptz(3)
+ticketPrice Decimal @db.Decimal
+totalSeats Int
+seatsAvailable Int
+createdAt DateTime @default(now()) @db.Timestamptz(3)
+updatedAt DateTime @default(now()) @db.Timestamptz(3)
+deletedAt DateTime? @db.Timestamptz(3)
+@@map("events")
+}
