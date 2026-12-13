@@ -11,11 +11,11 @@ import {
 import type { Write, Tx } from "./tx";
 
 type Decision = AllocationState & { at: Date; price: string | null };
-type Stored = Omit<BookingRecord, "bookedAt" | "cancelledAt"> & {
+export type Stored = Omit<BookingRecord, "bookedAt" | "cancelledAt"> & {
   bookedAt: Date;
   cancelledAt: Date | null;
 };
-function snapshot(row: Stored): BookingRecord {
+export function snapshot(row: Stored): BookingRecord {
   return {
     ...row,
     ticketUnitPrice: totalPrice(row.ticketUnitPrice, 1),
