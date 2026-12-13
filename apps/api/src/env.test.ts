@@ -62,3 +62,20 @@ it.each(["", " test", "Test", "staging"])("rejects mode %j", (NODE_ENV) => {
 it("defaults to development independently of the test process", () => {
   expect(createEnv({})).toMatchObject({ NODE_ENV: "development" });
 });
+
+it("isolates calls and returns only validated settings", () => {
+  const first = Object.freeze({ PORT: "81", SECRET: "marker" });
+  const second = Object.freeze({ NODE_ENV: "production" });
+  vi.stubEnv("PORT", "1234");
+  try {
+    const expected = { PORT: 81, NODE_ENV: "development" };
+    expect(createEnv(first)).toEqual(expected);
+    expect(createEnv(second)).toEqual({ PORT: 8000, NODE_ENV: "production" });
+    expect(() => createEnv(Object.freeze({ PORT: "" }))).toThrow();
+    expect(createEnv(first)).toEqual(expected);
+    expect(process.env.PORT).toBe("1234");
+    expect(process.env.NODE_ENV).toBe("test");
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
