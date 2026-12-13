@@ -1,14 +1,22 @@
+import type { ManagementController } from "./management.controller";
+import { validateQuery } from "../../middlewares/validate.middleware";
+import { z } from "zod";
 import { Router } from "express";
 import type { SessionService } from "@repo/services";
 import cookieParser from "cookie-parser";
 import { protect } from "../../middlewares/authorize.middleware";
-export function managementRoutes(sessions?: SessionService): Router {
+export function managementRoutes(
+  controller?: ManagementController,
+  sessions?: SessionService,
+): Router {
   const router = Router();
-  if (sessions)
+  if (controller && sessions)
     router.get(
       "/me",
       cookieParser(),
       protect((req) => sessions.identify(req.cookies.access_token)),
+      validateQuery(z.strictObject({}), "Invalid query."),
+      controller.history,
     );
   return router;
 }
