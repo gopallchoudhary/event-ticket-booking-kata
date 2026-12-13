@@ -22,7 +22,9 @@ export async function trial(
     other = id();
   const input = { userId, eventId, tickets: 2, key: id() };
   const writer = createDbWrite(db);
-  const service = new Bookings(new PrismaBookings(writer));
+  const service = new Bookings(
+    new PrismaBookings(createDbWrite(db, "booking")),
+  );
   try {
     await transaction(async (c) => {
       await addUser(c, userId);

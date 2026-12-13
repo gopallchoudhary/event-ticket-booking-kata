@@ -180,7 +180,7 @@ it(
 import { createDbWrite } from "../../src/common/utils/db-write";
 it("configures the booking writer with a transaction-local lock budget", () =>
   trial(async ({ db }) => {
-    const writer = createDbWrite(db);
+    const writer = createDbWrite(db, "booking");
     const [settings] = await writer(
       (tx) =>
         tx.$queryRaw<
