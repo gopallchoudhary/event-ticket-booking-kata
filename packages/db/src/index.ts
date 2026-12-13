@@ -18,3 +18,16 @@ export async function inspectDatabase(url: string) {
     await pool.end();
   }
 }
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "../generated/client";
+export function createClient(connectionString: string) {
+  return new PrismaClient({
+    adapter: new PrismaPg({
+      connectionString,
+      connectionTimeoutMillis: 1200,
+      statement_timeout: 1500,
+      query_timeout: 1800,
+    }),
+  });
+}
+export type DatabaseClient = ReturnType<typeof createClient>;
