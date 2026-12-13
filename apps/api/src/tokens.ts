@@ -29,7 +29,8 @@ export class Tokens {
       if (!parsed.success) return null;
       const { sub, sid, iat, exp } = parsed.data;
       return iat <= now && exp <= iat + 900 ? { sub, sid } : null;
-    } catch {
+    } catch (error) {
+      if (error instanceof jwt.TokenExpiredError) return undefined;
       return null;
     }
   }

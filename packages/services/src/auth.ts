@@ -57,7 +57,7 @@ export type Pair = {
 export interface Issuer {
   digest(value: unknown): string | null;
   replacement(): Replacement;
-  read(value: unknown): { sub: string; sid: string } | null;
+  read(value: unknown): { sub: string; sid: string } | null | undefined;
   issue(sub: string, sid: string, now: number, end: number): Pair;
 }
 export type Replacement = {
@@ -87,6 +87,7 @@ export class Sessions implements SessionService {
   async logout(access: unknown, refresh: unknown) {
     const identity = this.tokens.read(access);
     if (identity) return this.repo.revoke(identity);
+    if (access !== undefined && identity === null) return false;
     const hash = this.tokens.digest(refresh);
     return hash ? this.repo.revoke({ hash }) : false;
   }

@@ -77,7 +77,7 @@ it("pins JWT context and rejects exact expiry", () => {
     ),
   ])
     expect(tokens.read(bad, now)).toBeNull();
-  expect(tokens.read(pair.access, now + 900)).toBeNull();
+  expect(tokens.read(pair.access, now + 900)).toBeUndefined();
 });
 import { Sessions } from "@repo/services";
 import { vi } from "vitest";
@@ -93,5 +93,5 @@ it("does not reach storage without verified access", async () => {
 it("caps access at the original session deadline", () => {
   const pair = tokens.issue(sub, sid, now, now + 60);
   expect(tokens.read(pair.access, now + 59)).toEqual({ sub, sid });
-  expect(tokens.read(pair.access, now + 60)).toBeNull();
+  expect(tokens.read(pair.access, now + 60)).toBeUndefined();
 });
