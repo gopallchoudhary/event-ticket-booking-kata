@@ -63,6 +63,8 @@ export async function addUser(c: Connection, user = id()) {
 }
 export async function cleanup(c: Connection, run: string) {
   await verify(c);
+  await c.query("DELETE FROM sessions WHERE id=$1", [run]);
+  await c.query("DELETE FROM users WHERE id=$1", [run]);
 }
 export async function withFixture(run: string, work: () => Promise<void>) {
   try {

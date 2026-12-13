@@ -25,7 +25,7 @@ Check status, staged and unstaged diffs before each commit. Stage only related f
 - [ ] 3.2 Complete credential-free client generation and CI sequencing. Verify a clean install generates before lint, types and build, runs unit coverage before database setup and applies migrations before uncached integration checks. Verify the built API can resolve the client. Update the README commands and pending suite labels.
 - [x] 3.3 Test the default user role, explicit administrator role and rejection of unsupported values. Verify case and space variants collide on email insert and update with unchanged stored records.
 - [x] 3.4 Drive session persistence with two sessions for one user. Verify unique refresh hashes, nullable revocation, required expiry, reference integrity and rejection of parent deletion. Inspect the session ownership index and hash-only credential columns.
-- [ ] 3.5 Test the fixture cleanup transaction against two runs and an unrelated sentinel. Verify success and failed-assertion teardown preserve unrelated data. Confirm a mismatched connected identity aborts before deletion. Document fixture ownership and cleanup limits.
+- [x] 3.5 Test the fixture cleanup transaction against two runs and an unrelated sentinel. Verify success and failed-assertion teardown preserve unrelated data. Confirm a mismatched connected identity aborts before deletion. Document fixture ownership and cleanup limits.
 
 ## 4. Event and booking storage (DATA-01, DATA-03 through DATA-06)
 

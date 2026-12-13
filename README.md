@@ -118,3 +118,5 @@ Personal reflection is pending author review.
 Use Node 24 and the frozen workspace install. Prisma CLI, client and PostgreSQL adapter are pinned to 7.10.1 with pg 8.23.1. Allow the pinned Prisma and engine install scripts. Generate from packages/db/prisma/schema.prisma after installing or changing the schema. Generated sources stay local. Validation and generation require no credentials.
 
 After starting the corresponding Compose project run `pnpm db:migrate:dev` or `pnpm db:migrate:test`. Each command verifies the exact local address, authenticated role, database and public schema before deploying the same packages/db/prisma/migrations history. Check the selected file and database identity if deployment fails. Startup never migrates or resets storage.
+
+Integration fixtures verify the authenticated test identity inside each transaction. Most roll back. Committed fixture groups reserve a random UUID shared by their rows and delete only that ID, children first, in teardown. Never reset shared tables. Interrupted processes can leave fixtures behind.
