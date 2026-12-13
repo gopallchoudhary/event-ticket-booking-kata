@@ -1,6 +1,7 @@
 import type { Profile } from "@repo/contracts";
 import { QueryClient } from "@tanstack/react-query";
 import { act, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { AppView } from "../../src/App";
 import type { AuthApi } from "../../src/modules/auth/auth.api";
@@ -158,4 +159,48 @@ it("enforces USER vs ADMIN route gates and clears session on cross-tab LOGOUT", 
     await screen.findByRole("heading", { name: /admin workspace/i }),
   ).toBeInTheDocument();
   adminCoordinator.dispose();
+});
+
+it("triggers coordinator refresh from dashboard session control", async () => {
+  const user = userEvent.setup();
+  let currentUser: Profile | null = userProfile;
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const api: AuthApi = {
+    me: vi.fn(async () => currentUser),
+    login: vi.fn(async () => userProfile),
+    register: vi.fn(async () => userProfile),
+    refresh: vi.fn(async () => {
+      currentUser = userProfile;
+      return userProfile;
+    }),
+    logout: vi.fn(async () => {}),
+  };
+  const channel = createTestBus();
+  const coordinator = new SessionCoordinator({
+    tabId: "tab-refresh",
+    fetchMe: api.me,
+    postRefresh: api.refresh,
+    postLogout: api.logout,
+    channel,
+  });
+
+  render(
+    <AppView
+      api={api}
+      coordinator={coordinator}
+      queryClient={queryClient}
+      initialEntries={["/dashboard"]}
+    />,
+  );
+
+  expect(await screen.findByText(/alice@example.com/i)).toBeInTheDocument();
+  currentUser = null;
+  await user.click(screen.getByRole("button", { name: /refresh session/i }));
+
+  await waitFor(() => {
+    expect(api.refresh).toHaveBeenCalledTimes(1);
+  });
+  coordinator.dispose();
 });
