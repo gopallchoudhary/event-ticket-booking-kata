@@ -8,3 +8,5 @@ export const bookingBody = z.strictObject({
 });
 
 export const bookingKey = z.string().regex(/^[!-+\x2d-~]{1,128}$/);
+
+export const bookingDto = z.unknown();

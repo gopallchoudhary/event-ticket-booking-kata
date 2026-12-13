@@ -29,3 +29,32 @@ it("accepts only single visible keys without commas", () => {
   ])
     expect(api.bookingKey.safeParse(key).success).toBe(false);
 });
+
+it("limits booking responses to valid public snapshots", () => {
+  const bookedAt = "2040-01-01T00:00:00.000Z";
+  const row = {
+    id,
+    userId: id,
+    eventId: id,
+    tickets: 2,
+    ticketUnitPrice: "1.25",
+    totalPrice: "2.50",
+    bookedAt,
+    status: "CONFIRMED",
+    cancelledAt: null,
+  };
+  expect(api.bookingDto.parse(row)).toEqual(row);
+  const cancelled = { ...row, status: "CANCELLED", cancelledAt: bookedAt };
+  expect(api.bookingDto.parse(cancelled)).toEqual(cancelled);
+  for (const invalid of [
+    { idempotencyKey: "secret" },
+    { bookedAt: "today" },
+    { totalPrice: "2.5" },
+    { ticketUnitPrice: 1 },
+    { cancelledAt: bookedAt },
+    { status: "CANCELLED" },
+  ])
+    expect(api.bookingDto.safeParse({ ...row, ...invalid }).success).toBe(
+      false,
+    );
+});
