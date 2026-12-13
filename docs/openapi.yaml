@@ -16,9 +16,17 @@ paths:
         events and excludes deleted events. Only future starts qualify unless
         includePast=true. Combine all filters with AND. Category is exact.
         q matches literal text in name, venue or code ignoring case.
+        name and venue match trimmed literal substrings in the respective field,
+        ignoring case. Blank values for these two fields are invalid.
         Date bounds include both endpoints and require a timezone.
         Unknown or repeated parameters and invalid ranges return 400.
       parameters:
+        - in: query
+          name: name
+          schema: { type: string, minLength: 1, maxLength: 160 }
+        - in: query
+          name: venue
+          schema: { type: string, minLength: 1, maxLength: 200 }
         - {
             in: query,
             name: q,

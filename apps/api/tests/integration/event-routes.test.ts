@@ -152,7 +152,7 @@ it("keeps sold-out events, tie order and visibility consistent across catalog pa
       await verify(c);
       await c.query(
         `INSERT INTO events(id,"eventCode",name,venue,category,"dateTime","ticketPrice","totalSeats","seatsAvailable","deletedAt")
- SELECT item, item::text,$2,'Hall','CONCERT',
+ SELECT item, item::text,$2 || ' Jazz 100%','Civic_Hall!','CONCERT',
  CASE WHEN item=$3 THEN now() ELSE now()+interval '1 day' END,
  10,1,CASE WHEN item=$4 THEN 0 ELSE 1 END,
  CASE WHEN item=$5 THEN now() END
@@ -166,6 +166,19 @@ it("keeps sold-out events, tie order and visibility consistent across catalog pa
       orderBy: { id: "asc" },
     });
     for (const path of catalogPaths) {
+      const literal = await api
+        .get(path + "?q=" + prefix + "&name=jazz%20100%25&venue=civic_hall%21")
+        .expect(200);
+      expect(literal.body.events).toHaveLength(2);
+      for (const invalid of [
+        "name=%20",
+        "venue=%00",
+        "venue=a&venue=b",
+        "name=a&name=b",
+      ]) {
+        const bad = await api.get(path + "?" + invalid).expect(400);
+        expect(bad.body.error.code).toBe("VALIDATION_ERROR");
+      }
       const empty = await api
         .get(path)
         .query({ q: prefix + "-absent" })
