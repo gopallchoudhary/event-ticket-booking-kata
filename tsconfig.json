@@ -12,6 +12,6 @@
     "packages/*/src/**/*.ts",
     "packages/*/tests/**/*.ts",
     "apps/api/tests/**/*.ts",
-    "e2e/**/*.ts"
+    "tests/**/*.ts"
   ]
 }

@@ -72,8 +72,8 @@ Use a flexible testing pyramid: approximately 50% unit, 40% integration and 10% 
 | E2E         | Playwright                           | Critical browser journeys against the real API and isolated test database.                                                                      |
 | Coverage    | Vitest V8                            | Meaningful line, branch and function coverage.                                                                                                  |
 
-- Keep all current and future API tests under `apps/api/tests/`. Use `unit/` for unit tests and `integration/` for integration tests, with feature subdirectories as needed. Keep API test helpers and fixtures under this test tree.
-- Co-locate shared package unit tests and web component tests with their feature code. Keep repository integration tests separate from unit tests.
+- Keep all current and future tests outside `src/`. Each app and shared package owns its `tests/` directory. Place `*.test.ts` files in `tests/unit/` or `tests/integration/` and web component tests in `apps/web/tests/component/` (`*.test.ts` or `*.test.tsx`).
+- Keep cross-application Playwright journeys in the repository's `tests/e2e/` as `*.spec.ts`. Organize each suite by feature as needed and keep fixtures and helpers in the corresponding test tree.
 - Unit tests must not require a database or external network. Mock interfaces rather than Prisma internals; do not mirror the production algorithm in a fake and mistake it for proof of correctness.
 - Integration tests must use actual PostgreSQL and the real Prisma implementation. Verify persisted state as well as HTTP responses, especially after rejected operations and rollbacks. Do not mock database operations in these tests.
 - Use a dedicated test database with the same migrations as development. Guard destructive cleanup against non-test databases. Isolate test data and parallel workers; use deterministic fixtures, independent connections and controlled synchronization for concurrency tests. Do not rely solely on `Promise.all()` or arbitrary sleeps to prove contention.

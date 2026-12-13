@@ -2,8 +2,8 @@ import { globSync } from "node:fs";
 import { defineConfig } from "vitest/config";
 
 const unitPatterns = [
-  "apps/api/tests/unit/**/*.test.ts",
-  "packages/*/src/**/*.test.ts",
+  "apps/*/tests/unit/**/*.test.ts",
+  "packages/*/tests/unit/**/*.test.ts",
 ];
 
 export default defineConfig({
@@ -20,9 +20,7 @@ export default defineConfig({
         test: {
           name: "integration",
           environment: "node",
-          include: [
-            "{apps/api,packages/repositories}/tests/integration/**/*.test.ts",
-          ],
+          include: ["{apps,packages}/*/tests/integration/**/*.test.ts"],
           fileParallelism: false,
         },
       },
@@ -30,7 +28,7 @@ export default defineConfig({
         test: {
           name: "component",
           environment: "jsdom",
-          include: ["apps/web/src/**/*.test.{ts,tsx}"],
+          include: ["apps/web/tests/component/**/*.test.{ts,tsx}"],
         },
       },
     ],

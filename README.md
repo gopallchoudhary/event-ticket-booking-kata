@@ -47,13 +47,13 @@ Run these commands from the root. The first four are read-only with respect to s
 
 Run from the root. Each explicit command exits unsuccessfully if no tests match or a test fails. The backend unit suite is active.
 
-| Command                 | Discovery and prerequisites                                                                                                                                                         |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm test:unit`        | `apps/api/tests/unit/**/*.test.ts` and `packages/*/src/**/*.test.ts`. No database or network required.                                                                              |
-| `pnpm test:integration` | `tests/integration/**/*.test.ts` in the API and repositories. Persistence tests require the isolated test database and future migrations.                                           |
-| `pnpm test:component`   | `apps/web/src/**/*.test.ts(x)` with React Testing Library and jsdom                                                                                                                 |
-| `pnpm test:e2e`         | Playwright tests under `e2e/`. Install Chromium with `pnpm exec playwright install chromium --only-shell`. Future application journeys require both apps running against test data. |
-| `pnpm test:coverage`    | Unit-only backend V8 coverage. Open `coverage/unit/index.html` after a successful run.                                                                                              |
+| Command                 | Discovery and prerequisites                                                                                                                                                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test:unit`        | `tests/unit/**/*.test.ts` in each app or package. No database or network required.                                                                                                                    |
+| `pnpm test:integration` | `tests/integration/**/*.test.ts` in each app or package. Persistence tests require the isolated test database and future migrations.                                                                  |
+| `pnpm test:component`   | `apps/web/tests/component/**/*.test.{ts,tsx}` with React Testing Library and jsdom                                                                                                                    |
+| `pnpm test:e2e`         | Playwright `*.spec.ts` journeys under the root `tests/e2e/`. Install Chromium with `pnpm exec playwright install chromium --only-shell`. Future journeys require both apps running against test data. |
+| `pnpm test:coverage`    | Unit-only backend V8 coverage. Open `coverage/unit/index.html` after a successful run.                                                                                                                |
 
 Keep integration tests out of unit directories. Supertest can exercise the Express app in process. Use actual PostgreSQL for repository behavior and independent connections for contention tests.
 
