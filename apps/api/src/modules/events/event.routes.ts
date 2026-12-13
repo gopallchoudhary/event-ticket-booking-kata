@@ -38,7 +38,7 @@ export function createEventRoutes(
   const router = Router();
 
   if (!controller) {
-    router.get("/", unavailableEvents);
+    router.get(["/", "/search"], unavailableEvents);
     router.get("/:id", unavailableEvents);
     router.post("/", noStoreAuthHeaders, unavailableEvents);
     router.patch("/:id", noStoreAuthHeaders, unavailableEvents);
@@ -48,7 +48,7 @@ export function createEventRoutes(
   }
 
   router.get(
-    "/",
+    ["/", "/search"],
     validateQuery(eventListQuery, "Invalid event filters."),
     controller.list,
   );
