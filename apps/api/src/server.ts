@@ -1,3 +1,5 @@
+import cookieParser from "cookie-parser";
+import { protect } from "./authorize";
 import { Sessions } from "@repo/services";
 import { PrismaSessions, type Write } from "@repo/repositories";
 import { Tokens } from "./tokens";
@@ -91,9 +93,19 @@ export function createApp(
           );
         return work(tx);
       });
+    app.use("/api/auth", cookieParser());
+    const sessions = new Sessions(
+      new PrismaSessions(write),
+      new Tokens(auth.secret),
+    );
+    app.get(
+      "/api/auth/me",
+      protect((req) => sessions.identify(req.cookies.access_token)),
+      (_req, res) => res.json(res.locals.user),
+    );
     const controller = new AuthController(
       new Authentication(new PrismaUsers(db), passwords),
-      new Sessions(new PrismaSessions(write), new Tokens(auth.secret)),
+      sessions,
       auth.origin.startsWith("https:"),
     );
     app.post("/api/auth/register", controller.register);

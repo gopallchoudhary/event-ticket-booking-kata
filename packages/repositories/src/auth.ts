@@ -24,6 +24,15 @@ export type Tx = Pick<DatabaseClient, "user" | "session" | "$queryRaw">;
 export type Write = <T>(work: (tx: Tx) => Promise<T>) => Promise<T>;
 export class PrismaSessions implements SessionRepository {
   constructor(private readonly write: Write) {}
+  active(sub: string, sid: string) {
+    return this.write(async (tx) => {
+      const [user] = await tx.$queryRaw<
+        User[]
+      >`SELECT u.id,u.name,u.email,u.role::text FROM users u JOIN sessions s ON s."userId"=u.id
+WHERE s.id=${sid}::uuid AND u.id=${sub}::uuid AND s."revokedAt" IS NULL AND s."expiresAt">clock_timestamp()`;
+      return user ?? null;
+    });
+  }
   start(user: User, tokens: Issuer) {
     return this.write(async (tx) => {
       const id = randomUUID(),

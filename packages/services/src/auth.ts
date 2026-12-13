@@ -55,12 +55,15 @@ export type Pair = {
   refresh: string;
 };
 export interface Issuer {
+  read(value: unknown): { sub: string; sid: string } | null;
   issue(sub: string, sid: string, now: number, end: number): Pair;
 }
 export interface SessionRepository {
+  active(sub: string, sid: string): Promise<User | null>;
   start(user: User, tokens: Issuer): Promise<Pair>;
 }
 export interface SessionService {
+  identify(value: unknown): Promise<User | null>;
   login(user: User): Promise<Pair>;
 }
 export class Sessions implements SessionService {
@@ -68,6 +71,10 @@ export class Sessions implements SessionService {
     private readonly repo: SessionRepository,
     private readonly tokens: Issuer,
   ) {}
+  async identify(value: unknown) {
+    const identity = this.tokens.read(value);
+    return identity ? this.repo.active(identity.sub, identity.sid) : null;
+  }
   login(user: User) {
     return this.repo.start(user, this.tokens);
   }
