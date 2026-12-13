@@ -54,7 +54,7 @@ For each missing behavior within each task, write one focused test, run it and c
 - [x] 6.5 Drive logout selection and conditional revocation. Test access priority, expired-access fallback, invalid proof, repeated logout and caller-supplied identity. Verify exactly one session changes.
 - [x] 6.6 Exercise POST logout with two real cookie jars. Verify empty 204, matching cookie expiry attributes, immediate rejection of saved access and refresh credentials and continued access for the second device.
 - [x] 6.7 Force both refresh and logout orderings under contention. Verify no session resurrection, rejection of late credentials and the stale refresh-only fallback case. Release every connection on assertion failure.
-- [ ] 6.8 Document refresh and logout in OpenAPI and README. Compare examples with Supertest and explain expiry, lost responses, the later SPA's single-flight and cross-tab behavior and same-site deployment limits.
+- [x] 6.8 Document refresh and logout in OpenAPI and README. Compare examples with Supertest and explain expiry, lost responses, the later SPA's single-flight and cross-tab behavior and same-site deployment limits.
 
 ## 7. Integrated verification
 

@@ -151,3 +151,11 @@ POST /api/auth/login with email and password. A successful login returns the pro
 GET /api/auth/me requires the access cookie. It returns the current profile and role. Protected routes check session validity on every request. Missing access returns 401 and insufficient privileges return 403.
 
 For a local administrator start and migrate the development database. In a private development process supply ADMIN_NAME, ADMIN_EMAIL and ADMIN_PASSWORD and run `pnpm db:seed:admin`. Clear those variables afterward. The command verifies the local database, role and schema and refuses existing accounts. Never put operator credentials in command arguments, Vite or version control.
+
+### Refresh and logout
+
+POST /api/auth/refresh with the current refresh cookie to replace both credentials and receive the public profile. The original seven-day deadline stays fixed. Only one simultaneous rotation succeeds. A stale, missing, revoked or expired refresh token returns 401 INVALID_REFRESH without changing cookies. If a committed replacement is lost, sign in again.
+
+POST /api/auth/logout revokes the current session and clears both cookie paths with 204. A valid access token takes priority. With absent or expired access the current refresh token identifies the session. Invalid proof returns 401 UNAUTHENTICATED. Session checks after revocation immediately reject even an unexpired JWT. Other devices remain signed in.
+
+The planned React client will use Axios with credentials, one shared refresh promise per instance and a same-origin Web Lock across tabs when available. Recheck /me after acquiring the lock, broadcast only session changes, and recheck once after a competing refresh. Retry a failed operation at most once and exclude auth calls from the interceptor. Keep tokens out of local and session storage. Serialize logout with refresh. A late response cannot reactivate a revoked session.
