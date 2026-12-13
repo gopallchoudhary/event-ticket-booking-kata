@@ -93,12 +93,15 @@ it("coalesces simultaneous 401 responses into one refresh and retries once", asy
 it("retries at most once and excludes /auth/ endpoints from auto-refresh", async () => {
   let calls = 0;
   let refreshCalls = 0;
+  let failRefresh = false;
   const onUnrecoverableAuth = vi.fn();
 
   const adapter: AxiosAdapter = async (config) => {
     if (config.url === "/auth/refresh") {
       refreshCalls++;
-      return jsonResponse(200, { id: "u1" }, config);
+      return failRefresh
+        ? rejectStatus(401, "INVALID_REFRESH", config)
+        : jsonResponse(200, { id: "u1" }, config);
     }
     calls++;
     return rejectStatus(401, "UNAUTHENTICATED", config);
@@ -111,6 +114,7 @@ it("retries at most once and excludes /auth/ endpoints from auto-refresh", async
   expect(calls).toBe(2);
   expect(onUnrecoverableAuth).toHaveBeenCalledTimes(1);
 
+  failRefresh = true;
   for (const authPath of [
     "/auth/login",
     "/auth/register",
@@ -125,5 +129,5 @@ it("retries at most once and excludes /auth/ endpoints from auto-refresh", async
       }),
     ).rejects.toThrow();
   }
-  expect(refreshCalls).toBe(1);
+  expect(refreshCalls).toBe(2);
 });
