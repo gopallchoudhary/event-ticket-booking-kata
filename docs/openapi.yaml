@@ -4,21 +4,126 @@ info:
   description: |
     Mutating POST, PATCH, and DELETE requests require the configured Origin and X-CSRF-Protection set to 1.
     Credentialed OPTIONS preflight permits configured methods, Content-Type, and X-CSRF-Protection for that origin. Event requests also permit Idempotency-Key.
-    Authentication responses and authenticated event mutations use Cache-Control no-store.
+    Authentication responses, authenticated event mutations, and private booking endpoints use Cache-Control no-store.
   version: 1.0.0
 paths:
   /api/bookings/me:
     get:
       summary: List my bookings newest first, including cancelled bookings
+      description: |
+        Returns only bookings belonging to the signed-in caller (`USER` or `ADMIN`), ordered by bookedAt descending then id descending.
+        No query parameters are accepted. `canCancel` is an advisory hint evaluated at a single read instant; cancellation re-checks the committed event start time under locks.
       security: [{ Access: [] }]
       responses:
         "200":
           description: Private history with current event details and original prices
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
           content:
             application/json:
               schema: { $ref: "#/components/schemas/BookingHistory" }
+              example:
+                bookings:
+                  - id: 93061dd4-dc50-4b6e-9afa-a324291d0401
+                    userId: 4bb0bf85-cabf-4545-a586-3a6adcb24415
+                    eventId: b10afbdd-c805-400d-923b-072723ca7031
+                    tickets: 2
+                    ticketUnitPrice: "19.99"
+                    totalPrice: "39.98"
+                    status: CONFIRMED
+                    bookedAt: "2026-12-13T08:00:00.000Z"
+                    cancelledAt: null
+                    canCancel: true
+                    event:
+                      id: b10afbdd-c805-400d-923b-072723ca7031
+                      eventCode: CONF-2026
+                      name: Engineering Summit
+                      venue: Main Hall
+                      category: CONFERENCE
+                      dateTime: "2027-06-15T18:30:00.000Z"
         "400": { description: VALIDATION_ERROR }
         "401": { description: UNAUTHENTICATED }
+        "503": { description: AUTH_UNAVAILABLE or EVENTS_UNAVAILABLE }
+  /api/bookings/{id}/cancel:
+    post:
+      summary: Cancel one owned confirmed booking before the event starts
+      description: |
+        Cancels the caller's entire booking atomically and restores all booked tickets to seatsAvailable without accepting partial quantities or an Idempotency-Key.
+        Foreign and nonexistent booking UUIDs return identical 404 BOOKING_NOT_FOUND responses for both USER and ADMIN callers.
+      security: [{ Access: [] }]
+      parameters:
+        - {
+            in: path,
+            name: id,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+        - { in: header, name: Origin, required: true, schema: { type: string } }
+        - {
+            in: header,
+            name: X-CSRF-Protection,
+            required: true,
+            schema: { type: string, enum: ["1"] },
+          }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              maxProperties: 0
+            example: {}
+      responses:
+        "200":
+          description: Cancelled booking snapshot retaining original prices and bookedAt
+          headers:
+            Cache-Control:
+              schema: { type: string, enum: [no-store] }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+              example:
+                id: 93061dd4-dc50-4b6e-9afa-a324291d0401
+                userId: 4bb0bf85-cabf-4545-a586-3a6adcb24415
+                eventId: b10afbdd-c805-400d-923b-072723ca7031
+                tickets: 2
+                ticketUnitPrice: "19.99"
+                totalPrice: "39.98"
+                status: CANCELLED
+                bookedAt: "2026-12-13T08:00:00.000Z"
+                cancelledAt: "2026-12-13T09:15:00.000Z"
+        "400":
+          description: VALIDATION_ERROR or INVALID_JSON
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+              example:
+                error:
+                  code: VALIDATION_ERROR
+                  message: Cancellation accepts no fields.
+        "401": { description: UNAUTHENTICATED }
+        "403": { description: CSRF_REJECTED }
+        "404":
+          description: BOOKING_NOT_FOUND (missing or belongs to another account)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+              example:
+                error:
+                  code: BOOKING_NOT_FOUND
+                  message: Booking not found.
+        "409":
+          description: BOOKING_ALREADY_CANCELLED or EVENT_ALREADY_STARTED
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
+              example:
+                error:
+                  code: BOOKING_ALREADY_CANCELLED
+                  message: Booking already cancelled.
+        "415": { description: UNSUPPORTED_MEDIA_TYPE }
         "503": { description: AUTH_UNAVAILABLE or EVENTS_UNAVAILABLE }
   /api/events:
     get: &catalogRead
@@ -688,6 +793,8 @@ components:
                     EVENT_HAS_CONFIRMED_BOOKINGS,
                     INSUFFICIENT_SEATS,
                     IDEMPOTENCY_CONFLICT,
+                    BOOKING_NOT_FOUND,
+                    BOOKING_ALREADY_CANCELLED,
                   ],
               }
             message: { type: string, minLength: 1 }

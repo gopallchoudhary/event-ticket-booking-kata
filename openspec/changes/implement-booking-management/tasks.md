@@ -43,7 +43,7 @@ Use independent connections, a known blocker and observed PostgreSQL waits with 
 - [x] 5.1 MGMT-01/05 — Drive `POST /api/bookings/:id/cancel` preflight, browser proof, session guards and validation with Supertest. Check 401, 403, 400, 415, no-store and the same 404 body for missing and foreign bookings including an ADMIN caller. Verify no rejected request writes.
 - [x] 5.2 MGMT-04/05 — Wire the authenticated cancellation handler. Verify bodyless POST and `{}` on separate bookings without a key, exact 200 BOOK-03 snapshots, subsequent history, 409 on repeat and 409 on a started event. Verify both roles can cancel their own bookings.
 - [x] 5.3 MGMT-06/07 — Prove overlapping HTTP requests produce one 200 and one 409. Exercise safe 500 and 503 mappings, then treat a successful response as lost and reconcile using history and a repeat request. Verify persisted quantities and the original cancellation time.
-- [ ] 5.4 MGMT-01 through MGMT-07 — Complete README and OpenAPI request, response and error examples for cancellation, including browser headers, privacy and stale hints. Replace stale pending-backend statements. Compare examples to Supertest payloads and keep the booking creation key requirement distinct.
+- [x] 5.4 MGMT-01 through MGMT-07 — Complete README and OpenAPI request, response and error examples for cancellation, including browser headers, privacy and stale hints. Replace stale pending-backend statements. Compare examples to Supertest payloads and keep the booking creation key requirement distinct.
 
 ## 6. Change 09 backend completion
 

@@ -1,6 +1,6 @@
 # Event Ticket Booking System
 
-This Incubyte kata starts with a strict TypeScript workspace for an Express API and a React SPA. The current scaffold starts both apps. The API supports ticket booking. Booking history, cancellation and the booking UI are pending.
+This Incubyte kata starts with a strict TypeScript workspace for an Express API and a React SPA. The API supports authentication, event management and search, ticket booking, booking history and cancellation. Event, booking and administration UI flows remain pending.
 
 ## Local setup
 
@@ -221,6 +221,33 @@ Repeating this request returns 200 with the current status and original price sn
 
 ## My bookings
 
-Send the access cookie with `GET /api/bookings/me` without query parameters. An empty history returns `{"bookings":[]}`. Results include only your bookings, newest first, then descending booking ID. Each includes original prices, the current event summary and a read-time `canCancel` hint. A 503 indicates unavailable history.
+Send the access cookie with `GET /api/bookings/me` without query parameters (`400 VALIDATION_ERROR` rejects query arguments). An empty history returns `{"bookings":[]}`. Results include only your bookings, newest first, then descending booking ID. Each entry pairs the booking-time price snapshot with the current event summary and a read-time `canCancel` hint (`Cache-Control: no-store`). Because an administrator can reschedule an event after history is read, treat `canCancel` as advisory only.
 
-Cancellation locks the event before the booking and checks the latest start after both waits. At or after that start cancellation is too late. A successful request restores the entire quantity in the same transaction. A repeat keeps the original cancellation time.
+### Cancel a booking
+
+Send the access cookie, configured `Origin`, and `X-CSRF-Protection: 1` with no payload or an empty JSON object (`{}`). Unlike booking creation, cancellation takes no `Idempotency-Key` header and rejects unknown body fields (`400 VALIDATION_ERROR`, `"Cancellation accepts no fields."`).
+
+```http
+POST /api/bookings/93061dd4-dc50-4b6e-9afa-a324291d0401/cancel
+Origin: http://localhost:5173
+Cookie: access_token=<access cookie from login>
+X-CSRF-Protection: 1
+```
+
+Cancellation locks the event before the booking and checks the latest start after both waits. At or after that start cancellation is refused (`409 EVENT_ALREADY_STARTED`). A successful request transitions `CONFIRMED` to `CANCELLED`, restores the entire booked quantity in the same transaction, preserves the original prices, timestamps, and idempotency key, and returns `200` with `Cache-Control: no-store`:
+
+```json
+{
+  "id": "93061dd4-dc50-4b6e-9afa-a324291d0401",
+  "userId": "4bb0bf85-cabf-4545-a586-3a6adcb24415",
+  "eventId": "b10afbdd-c805-400d-923b-072723ca7031",
+  "tickets": 2,
+  "ticketUnitPrice": "19.99",
+  "totalPrice": "39.98",
+  "status": "CANCELLED",
+  "bookedAt": "2026-12-13T08:00:00.000Z",
+  "cancelledAt": "2026-12-13T09:15:00.000Z"
+}
+```
+
+Missing or another user's bookings return identical `404` payloads (`{"error":{"code":"BOOKING_NOT_FOUND","message":"Booking not found."}}`) for both `USER` and `ADMIN` callers. A repeat request keeps the original cancellation time and returns `409 BOOKING_ALREADY_CANCELLED` (`{"error":{"code":"BOOKING_ALREADY_CANCELLED","message":"Booking already cancelled."}}`), even after event start or soft deletion. Missing or untrusted browser proof returns `403 CSRF_REJECTED`, invalid sessions return `401 UNAUTHENTICATED`, malformed JSON returns `400 INVALID_JSON`, nonempty non-JSON payloads return `415 UNSUPPORTED_MEDIA_TYPE`, and missing storage or auth configuration returns `503 EVENTS_UNAVAILABLE` or `503 AUTH_UNAVAILABLE`. If a response is lost in transit, inspect `GET /api/bookings/me` to confirm whether `CANCELLED` committed.
